@@ -11,7 +11,20 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AuditAction, AuditLog
-from app.seed.reference import BEHAVIOURAL_SECTIONS, CARD_GRADE_BANDS, CURRICULUM_AREAS
+from app.seed.reference import BEHAVIOURAL_SECTIONS, CARD_GRADE_BANDS
+
+# The card's original seven curriculum areas. No longer seeded (D130 made the
+# curriculum block one passage per subject), but still a fair set of plain
+# sections for exercising the bulk save.
+CURRICULUM_AREAS = (
+    ("A.english_language_arts", "English Language Arts"),
+    ("A.mathematics", "Mathematics"),
+    ("A.science", "Science"),
+    ("A.social_studies", "Social Studies"),
+    ("A.computer_skills", "Computer Skills"),
+    ("A.art_and_music", "Art & Music"),
+    ("A.physical_education", "Physical Education"),
+)
 
 SCALES = "/api/v1/grading-scales"
 SECTIONS = "/api/v1/narrative-sections"

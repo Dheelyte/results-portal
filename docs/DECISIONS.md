@@ -3071,3 +3071,52 @@ Migration 0009 also copies each first-half Mid Term Test (and CA 1–3) onto
 the second-half row, in rows not yet approved. Their stored averages are then
 stale: run `python -m app.recompute_averages` after it. Not reversible; take
 a backup first.
+
+## D130 — A written passage per subject, by its teacher
+
+**Decision.** At the school's request, the primary card's curriculum block is
+**one passage per subject the class is taught**, written by **that subject's
+teacher** for the class. The non-curriculum sections (B to J, and anything an
+admin adds) stay the class teacher's, as D15 had them. This reverses D15's
+choice to keep curriculum areas apart from subjects.
+
+- **The data.** `narrative_sections.subject_id` (migration 0010) marks a
+  section as one subject's passage, one per subject per school. A class's
+  sections are no longer every active section: `narrative.class_sections`
+  returns the non-subject sections plus the passages of the subjects in the
+  class's own list, at the head of the curriculum block, in the class's
+  subject order. Every screen, R8's completeness check, R10's gate, review
+  and the card use it.
+- **Who writes.** The teacher on the subject's teaching assignment, and
+  nobody else: not the class teacher, not an admin. **A subject with no
+  teacher stays unwritten** (the school's choice), so the class can't be
+  submitted; the progress list says "French (no teacher assigned)".
+  `narrative_section_assignments` now applies only to non-subject sections;
+  assigning a subject passage is refused.
+- **The subject's teacher writes on a page of their own**,
+  `/teacher/{classSubjectId}/narrative`, behind `GET`/`PUT
+  /class-subjects/{id}/narrative`: one box per pupil, with the same autosave,
+  drafts and phrase bank. The dashboard links to it beside each subject's
+  sheets with "n of N written". The class teacher sees subject passages
+  read-only on the pupil page, with the subject teacher's name.
+- **The passage follows the subject.** It's created when the subject is
+  offered to a class, renamed with the subject, deleted with an unused
+  subject (refused once something is written). The admin can't rename,
+  retire, delete or reassign it on the sections page.
+- **The seven fixed areas are deleted** (English Language Arts … Physical
+  Education), with their phrases and per-class assignments; the school
+  confirmed none holds any writing in production. As a safeguard, migration
+  0010 retires instead of deleting an area that does hold a passage. The seed
+  no longer creates them.
+- **An approved card keeps what it said.** Until approval the card prints
+  the class's current sections; once the class is approved it prints the
+  sections that hold text, retired or not. So a class approved before 0010
+  still prints its seven areas, and a later re-render doesn't add empty
+  subject passages.
+
+Migration 0010 creates a passage for every scored subject, under the school's
+"Area of Curriculum" heading and letter, and deletes the old areas. A deleted
+area's code is free again, so the Mathematics passage becomes
+`A.mathematics`. The downgrade removes the subject passages and anything
+written in them, but can't bring the deleted areas back: restore from the
+backup for that.

@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import GradeBand, GradingScale, NarrativeSection, Subject
+from app.services import narrative
 
 # --- Subjects (§1.5, in card order) ---------------------------------------
 # English is a group heading carrying no scores of its own; its five
@@ -62,19 +63,11 @@ CARD_GRADE_BANDS = (
 CARD_SCALE_NAME = "Card scale (seven bands)"
 
 # --- Narrative sections (§1.4, §4.6) --------------------------------------
-# Sixteen in card order: seven curriculum areas under "Area of Curriculum",
-# then B through J. N7 may reduce this; `is_active` handles that without a
-# migration.
-CURRICULUM_AREA = "Area of Curriculum"
-CURRICULUM_AREAS = (
-    ("A.english_language_arts", "English Language Arts"),
-    ("A.mathematics", "Mathematics"),
-    ("A.science", "Science"),
-    ("A.social_studies", "Social Studies"),
-    ("A.computer_skills", "Computer Skills"),
-    ("A.art_and_music", "Art & Music"),
-    ("A.physical_education", "Physical Education"),
-)
+# The curriculum block is one passage per scored subject, under "Area of
+# Curriculum" (D130: it replaced seven fixed areas). Then B through J, which
+# the class teacher writes. N7 may reduce these; `is_active` handles that
+# without a migration.
+CURRICULUM_AREA = narrative.SUBJECT_GROUP_LABEL
 BEHAVIOURAL_SECTIONS = (
     ("B", "Work/Study Habits"),
     ("C", "Attendance/Tardiness"),
@@ -160,7 +153,12 @@ async def seed_grading_scale(session: AsyncSession, school_id: uuid.UUID) -> int
 
 
 async def seed_narrative_sections(session: AsyncSession, school_id: uuid.UUID) -> int:
-    """Create the sixteen sections if absent (7 + 9 — see D27)."""
+    """Create a passage per scored subject, then B to J, if absent (D130).
+
+    Run after `seed_subjects`, whose subjects the curriculum passages follow.
+    """
+    await session.flush()
+    created = await narrative.ensure_subject_sections(session, school_id)
     existing = set(
         (
             await session.execute(
@@ -170,30 +168,12 @@ async def seed_narrative_sections(session: AsyncSession, school_id: uuid.UUID) -
         .scalars()
         .all()
     )
-    created = 0
-    order = 0
-
-    for code, label in CURRICULUM_AREAS:
-        if code not in existing:
-            session.add(
-                NarrativeSection(
-                    school_id=school_id,
-                    code=code,
-                    label=label,
-                    group_label=CURRICULUM_AREA,
-                    display_order=order,
-                )
-            )
-            created += 1
-        order += 1
-
-    for code, label in BEHAVIOURAL_SECTIONS:
+    for order, (code, label) in enumerate(BEHAVIOURAL_SECTIONS, start=1):
         if code not in existing:
             session.add(
                 NarrativeSection(school_id=school_id, code=code, label=label, display_order=order)
             )
             created += 1
-        order += 1
 
     return created
 

@@ -54,6 +54,9 @@ class NarrativeSectionRead(OrmModel):
     display_order: int
     is_active: bool
     report_type: ReportType
+    # Set when the section is a subject's own passage (D130): its label
+    # follows the subject, and the subject's teacher writes it.
+    subject_id: uuid.UUID | None = None
 
 
 class NarrativeAssignment(BaseModel):

@@ -42,7 +42,10 @@ from app.models import (
     Enrollment,
     GradeBand,
     MarksObtainable,
+    NarrativeEntry,
+    NarrativeSection,
     Pupil,
+    ReportType,
     ResultEntry,
     Subject,
     TeachingAssignment,
@@ -52,7 +55,7 @@ from app.models import (
 )
 from app.services import academic, audit, grading, marks, workflow
 from app.services.errors import Conflict, Invalid, NotFound, RowErrors
-from app.services.support import all_of, one_or_404, rows_of
+from app.services.support import all_of, has_text, one_or_404, rows_of
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +147,10 @@ class Assignment:
     pupil_count: int
     entered_count: dict[str, int]
     state: ClassTermState
+    # The class's report (D128): an early-years class has no subject passage.
+    report_type: ReportType = ReportType.PRIMARY
+    # Pupils whose passage for this subject is written this term (D130).
+    narrative_written: int = 0
 
 
 # ---------------------------------------------------------------------------
@@ -657,6 +664,9 @@ async def my_work(db: AsyncSession, actor: User, *, term_id: uuid.UUID | None = 
 
     roll = await _roll_sizes(db, actor, academic_session_id=term.academic_session_id)
     counts = await _entry_counts(db, actor, periods=periods)
+    passages = await _passage_counts(
+        db, actor, term=term, class_subject_ids=[row[0].id for row in offerings]
+    )
 
     assignments: list[Assignment] = []
     for class_subject, klass, subject in offerings:
@@ -673,6 +683,8 @@ async def my_work(db: AsyncSession, actor: User, *, term_id: uuid.UUID | None = 
                     half.value: counts.get((half, class_subject.id), 0) for half in periods
                 },
                 state=state,
+                report_type=klass.report_type,
+                narrative_written=passages.get(class_subject.id, 0),
             )
         )
 
@@ -700,6 +712,45 @@ async def _roll_sizes(
         .group_by(Enrollment.class_id),
     )
     return {class_id: count for class_id, count in rows}
+
+
+async def _passage_counts(
+    db: AsyncSession, actor: User, *, term: Term, class_subject_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """How many of each class's active pupils have the subject's passage (D130)."""
+    if not class_subject_ids:
+        return {}
+    rows = await rows_of(
+        db,
+        select(ClassSubject.id, func.count(NarrativeEntry.id))
+        .join(
+            NarrativeSection,
+            and_(
+                NarrativeSection.subject_id == ClassSubject.subject_id,
+                NarrativeSection.school_id == actor.school_id,
+            ),
+        )
+        .join(NarrativeEntry, NarrativeEntry.section_id == NarrativeSection.id)
+        .join(
+            Enrollment,
+            and_(
+                Enrollment.pupil_id == NarrativeEntry.pupil_id,
+                Enrollment.class_id == ClassSubject.class_id,
+                Enrollment.academic_session_id == ClassSubject.academic_session_id,
+            ),
+        )
+        .join(Pupil, Pupil.id == NarrativeEntry.pupil_id)
+        .where(
+            ClassSubject.school_id == actor.school_id,
+            ClassSubject.id.in_(list(class_subject_ids)),
+            NarrativeEntry.school_id == actor.school_id,
+            NarrativeEntry.term_id == term.id,
+            Pupil.is_active.is_(True),
+            has_text(NarrativeEntry.body),
+        )
+        .group_by(ClassSubject.id),
+    )
+    return {class_subject_id: count for class_subject_id, count in rows}
 
 
 async def _entry_counts(

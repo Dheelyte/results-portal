@@ -52,6 +52,10 @@ class PassageRead(BaseModel):
     writable: bool
     is_complete: bool
     updated_at: dt.datetime | None = None
+    # A subject's own passage (D130), and who teaches that subject to the
+    # class — null while nobody is assigned, when nobody can write it.
+    subject_id: uuid.UUID | None = None
+    author_name: str | None = None
 
 
 class PupilNarrativeRead(BaseModel):
@@ -103,6 +107,7 @@ class SectionHeadingRead(BaseModel):
     group_label: str | None = None
     display_order: int
     writable: bool
+    subject_id: uuid.UUID | None = None
 
 
 class ClassNarrativeRead(BaseModel):
@@ -119,6 +124,52 @@ class ClassNarrativeRead(BaseModel):
     # Which report this class writes (D128). The teacher's tabs follow it.
     report_type: ReportType = ReportType.PRIMARY
 
+    state: ClassTermState
+    editable: bool
+
+
+class SubjectPassageSave(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pupil_id: uuid.UUID
+    # Null clears the passage; a pupil not sent is not touched.
+    body: str | None = Field(default=None, max_length=MAX_PASSAGE_LENGTH)
+
+
+class SubjectNarrativeSave(BaseModel):
+    """One subject's passage for a set of pupils (D130). Applied all or none."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rows: list[SubjectPassageSave] = Field(min_length=1, max_length=200)
+
+
+class SubjectPassageRead(BaseModel):
+    pupil_id: uuid.UUID
+    admission_number: str | None = None
+    first_name: str
+    middle_name: str | None = None
+    last_name: str
+    body: str | None = None
+    updated_at: dt.datetime | None = None
+
+
+class SubjectNarrativeRead(BaseModel):
+    """One subject's passage for every pupil of a class (D130)."""
+
+    class_subject_id: uuid.UUID
+    class_id: uuid.UUID
+    class_name: str
+    subject_id: uuid.UUID
+    term_id: uuid.UUID
+    section_id: uuid.UUID
+    code: str
+    label: str
+    rows: list[SubjectPassageRead] = Field(default_factory=list)
+    written: int
+    roll_size: int
+    # Only the teacher assigned to the subject for this class writes it.
+    writable: bool
     state: ClassTermState
     editable: bool
 

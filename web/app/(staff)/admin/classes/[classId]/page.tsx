@@ -301,14 +301,14 @@ export default function ClassDetailPage() {
       <Panel
         title="Who writes each narrative section"
         icon={ClipboardList}
-        description="Leave a section unassigned and the class teacher writes it — that is the normal case, so most of this list stays empty. Assign one only where a specialist writes their own area."
+        description="Each subject's passage is written by the teacher chosen for that subject above — a subject with no teacher can't be written until one is chosen. The sections below are the class teacher's unless you hand one to someone else."
       >
         {sections.loading || assignments.loading ? (
           <SkeletonTable rows={6} columns={2} label="Loading the sections…" />
         ) : (
           <Table head={["Section", "Written by"]} empty="No narrative sections yet.">
             {(sections.data ?? [])
-              .filter((section) => section.is_active)
+              .filter((section) => section.is_active && !section.subject_id)
               .map((section) => {
                 const assigned = (assignments.data ?? []).find(
                   (row) => row.section_id === section.id,

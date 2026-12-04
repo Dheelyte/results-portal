@@ -23,6 +23,9 @@ export type PupilNarrative = Schemas["PupilNarrativeRead"];
 export type Passage = Schemas["PassageRead"];
 export type PassageSave = Schemas["PassageSave"];
 export type NarrativeProgress = Schemas["NarrativeProgressRead"];
+/** One subject's passage for a whole class, by its teacher (D130). */
+export type SubjectNarrative = Schemas["SubjectNarrativeRead"];
+export type SubjectPassageSave = Schemas["SubjectPassageSave"];
 export type ClassAttendance = Schemas["ClassAttendanceRead"];
 export type AttendanceRow = Schemas["AttendanceRead"];
 export type ClassGrowth = Schemas["ClassGrowthRead"];
@@ -83,6 +86,21 @@ export function teacherApi(token: string) {
         token,
         query: { term_id: termId },
         body: { passages },
+      }),
+
+    subjectNarrative: (classSubjectId: string, termId: string, signal?: AbortSignal) =>
+      request<SubjectNarrative>(`/class-subjects/${classSubjectId}/narrative`, {
+        token,
+        signal,
+        query: { term_id: termId },
+      }),
+
+    saveSubjectNarrative: (classSubjectId: string, termId: string, rows: SubjectPassageSave[]) =>
+      request<SubjectNarrative>(`/class-subjects/${classSubjectId}/narrative`, {
+        method: "PUT",
+        token,
+        query: { term_id: termId },
+        body: { rows },
       }),
 
     /** The phrase bank, active entries only, optionally for one section. */

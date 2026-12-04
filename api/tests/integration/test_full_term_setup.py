@@ -518,7 +518,15 @@ async def test_the_configured_term_is_internally_consistent(
     # Sixteen narrative sections, with one assigned per class and the rest
     # falling to the class teacher by absence (D15).
     sections = await admin.get("/narrative-sections")
-    assert len(sections) == 16
+    assert len([s for s in sections if s["subject_id"] is None]) == 16
+    # Plus a passage for every subject the classes were given (D130).
+    subject_ids = {s["subject_id"] for s in sections if s["subject_id"]}
+    offered = {
+        offering["subject_id"]
+        for klass in world["classes"].values()
+        for offering in await admin.get(f"/classes/{klass['id']}/subjects")
+    }
+    assert subject_ids == offered
     for klass in world["classes"].values():
         assignments = await admin.get(f"/classes/{klass['id']}/narrative-assignments")
         assert len(assignments) == 1

@@ -42,20 +42,12 @@ C  = AVERAGE (50 - 59) D  = BELOW AVERAGE (40 - 49) E  = WEAK (0 - 39)
 --- page ---
 ASSESSMENT ON
 A) Area of Curriculum
-English Language Arts:
-Has worked steadily on english language arts this term.
+Language Arts:
+Has worked steadily on language arts this term.
+Structure:
+Has worked steadily on structure this term.
 Mathematics:
 Has worked steadily on mathematics this term.
-Science:
-Has worked steadily on science this term.
-Social Studies:
-Has worked steadily on social studies this term.
-Computer Skills:
-Has worked steadily on computer skills this term.
-Art & Music:
-Has worked steadily on art & music this term.
-Physical Education:
-Has worked steadily on physical education this term.
 B. Work/Study Habits:
 Has worked steadily on work/study habits this term.
 C. Attendance/Tardiness:

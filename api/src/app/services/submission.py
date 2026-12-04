@@ -466,7 +466,7 @@ async def class_progress(
             )
 
     pupil_progress = await _pupil_progress(
-        db, actor, term=term, pupils=pupils, pupil_ids=pupil_ids, report_type=klass.report_type
+        db, actor, term=term, pupils=pupils, pupil_ids=pupil_ids, klass=klass
     )
 
     status = await db.scalar(
@@ -494,11 +494,22 @@ async def _pupil_progress(
     term: Term,
     pupils: Sequence[Pupil],
     pupil_ids: Sequence[uuid.UUID],
-    report_type: ReportType = ReportType.PRIMARY,
+    klass: Class,
 ) -> list[PupilProgress]:
     """The four per-pupil tasks, in four queries rather than four per pupil."""
-    sections = list(await narrative.active_sections(db, actor, report_type))
-    labels = {section.id: section.label for section in sections}
+    report_type = klass.report_type
+    sections = await narrative.class_sections(db, actor, klass, term.academic_session_id)
+    # A subject's passage nobody may write yet says so (D130): the class
+    # teacher can't fix that by writing, only the administrator can.
+    teachers = await narrative.subject_teachers(db, actor, klass.id, term.academic_session_id)
+    labels = {
+        section.id: (
+            f"{section.label} (no teacher assigned)"
+            if section.subject_id is not None and section.subject_id not in teachers
+            else section.label
+        )
+        for section in sections
+    }
 
     written: dict[uuid.UUID, set[uuid.UUID]] = {}
     if pupil_ids and sections:

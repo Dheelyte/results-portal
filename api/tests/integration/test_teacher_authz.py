@@ -78,6 +78,13 @@ CLASSWORK_ENDPOINTS: list[tuple[str, str, dict | None]] = [
         f"/classes/{ANY_ID}/early-years-details?term_id={ANY_ID}",
         {"rows": [{"pupil_id": ANY_ID, "dominance": "right", "years_in_school": "2"}]},
     ),
+    # One subject's passage for the whole class, by its teacher (D130).
+    ("GET", f"/class-subjects/{ANY_ID}/narrative?term_id={ANY_ID}", None),
+    (
+        "PUT",
+        f"/class-subjects/{ANY_ID}/narrative?term_id={ANY_ID}",
+        {"rows": [{"pupil_id": ANY_ID, "body": "Steady progress."}]},
+    ),
 ]
 
 # §8.3's progress page and R10's gate.

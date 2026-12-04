@@ -13,6 +13,12 @@ specialist for a given class, and where no assignment exists the class teacher
 writes it. That default is what keeps the common case free of configuration —
 `policy.can_write_narrative` needs no list of which sections are specialist.
 
+**Subject passages (D130).** The curriculum block is one passage per subject
+the class is taught, written by that subject's teacher for the class. Each
+scored subject has one section (`subject_id` set) for the whole school; which
+of them a class writes comes from its subject list, so `class_sections`, not
+the section table alone, says what a class's card holds.
+
 Two halves, in one module because they are the same subject matter: the admin
 half — sections, authorship, phrases — and from milestone 7 the writing
 itself, below the second rule.
@@ -20,7 +26,7 @@ itself, below the second rule.
 
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import delete, func, select
@@ -30,6 +36,7 @@ from app.authz import policy, scope
 from app.models import (
     AuditAction,
     Class,
+    ClassSubject,
     ClassTermState,
     CommentBank,
     Enrollment,
@@ -38,11 +45,13 @@ from app.models import (
     NarrativeSectionAssignment,
     Pupil,
     ReportType,
+    Subject,
+    TeachingAssignment,
     Term,
     User,
 )
 from app.services import academic, audit, early_years, results, workflow
-from app.services.errors import Invalid, NotFound, RowErrors
+from app.services.errors import Invalid, NotFound, NotPermitted, RowErrors
 from app.services.removal import Dependent, refuse_if_in_use
 from app.services.support import all_of, has_text, integrity_guard, one_or_404, rows_of
 
@@ -60,6 +69,11 @@ FOOTER_SCOPES = frozenset({"class_teacher", "head_teacher"})
 # pages (§14 A20). Generous rather than tight — the limit exists to catch a
 # paste accident, not to ration what a teacher says about a child.
 MAX_PASSAGE_LENGTH = 2000
+
+# Where the subjects' passages print when a school has no curriculum heading
+# yet (D130): block A, as the card has always had it.
+SUBJECT_GROUP_LABEL = "Area of Curriculum"
+SUBJECT_LETTER = "A"
 
 
 @dataclass(frozen=True)
@@ -126,6 +140,11 @@ async def save_sections(
     for section in sections:
         code = section.code.strip()
         record = existing.get(code)
+        if record is not None and record.subject_id is not None:
+            if section.label.strip() != record.label:
+                refuse_if_subject_section(record, "renamed")
+            if not section.is_active:
+                refuse_if_subject_section(record, "retired")
         if record is None:
             record = NarrativeSection(
                 school_id=actor.school_id,
@@ -295,6 +314,205 @@ async def add_section(
     return record
 
 
+# ---------------------------------------------------------------------------
+# A passage per subject (D130)
+# ---------------------------------------------------------------------------
+
+
+async def _curriculum_heading(db: AsyncSession, school_id: uuid.UUID) -> tuple[str, str, int]:
+    """(letter, group label, display order) the subjects' passages print under.
+
+    Taken from an existing subject section, then from the school's curriculum
+    heading, so a school that renamed its heading keeps its own wording.
+    """
+    for condition in (
+        NarrativeSection.subject_id.is_not(None),
+        func.lower(NarrativeSection.group_label) == SUBJECT_GROUP_LABEL.lower(),
+    ):
+        found = (
+            await db.execute(
+                select(
+                    NarrativeSection.code,
+                    NarrativeSection.group_label,
+                    NarrativeSection.display_order,
+                )
+                .where(
+                    NarrativeSection.school_id == school_id,
+                    NarrativeSection.report_type == ReportType.PRIMARY,
+                    condition,
+                )
+                .order_by(NarrativeSection.display_order)
+                .limit(1)
+            )
+        ).first()
+        if found is not None:
+            return _letter_of(found.code), found.group_label or SUBJECT_GROUP_LABEL, found[2]
+    return SUBJECT_LETTER, SUBJECT_GROUP_LABEL, 0
+
+
+async def ensure_subject_sections(
+    db: AsyncSession, school_id: uuid.UUID, subject_ids: Iterable[uuid.UUID] | None = None
+) -> int:
+    """Give each scored subject its passage, if it has none. Returns how many.
+
+    Called whenever subjects are offered to a class, which is the only way a
+    subject reaches a card. Takes a school id rather than an actor because the
+    seed calls it too; every query is filtered by that school. Flushes but
+    does not commit — the caller's transaction owns it.
+    """
+    stmt = select(Subject).where(Subject.school_id == school_id, Subject.is_group.is_(False))
+    if subject_ids is not None:
+        stmt = stmt.where(Subject.id.in_(list(subject_ids)))
+    subjects = list(await all_of(db, stmt.order_by(Subject.display_order, Subject.name)))
+    if not subjects:
+        return 0
+
+    have = set(
+        await all_of(
+            db,
+            select(NarrativeSection.subject_id).where(
+                NarrativeSection.school_id == school_id,
+                NarrativeSection.subject_id.in_([subject.id for subject in subjects]),
+            ),
+        )
+    )
+    missing = [subject for subject in subjects if subject.id not in have]
+    if not missing:
+        return 0
+
+    letter, group, order = await _curriculum_heading(db, school_id)
+    taken = set(
+        await all_of(
+            db, select(NarrativeSection.code).where(NarrativeSection.school_id == school_id)
+        )
+    )
+    for subject in missing:
+        base = f"{letter}.{_slug(subject.name)}"
+        code, suffix = base, 2
+        while code in taken:
+            code, suffix = f"{base}_{suffix}", suffix + 1
+        taken.add(code)
+        db.add(
+            NarrativeSection(
+                school_id=school_id,
+                code=code,
+                label=subject.name,
+                group_label=group,
+                display_order=order,
+                report_type=ReportType.PRIMARY,
+                subject_id=subject.id,
+            )
+        )
+    await db.flush()
+    return len(missing)
+
+
+async def rename_subject_section(db: AsyncSession, subject: Subject) -> None:
+    """Keep a subject's passage labelled with the subject's name (D130)."""
+    section = await db.scalar(
+        select(NarrativeSection).where(
+            NarrativeSection.school_id == subject.school_id,
+            NarrativeSection.subject_id == subject.id,
+        )
+    )
+    if section is not None and section.label != subject.name:
+        section.label = subject.name
+
+
+async def class_sections(
+    db: AsyncSession, actor: User, klass: Class, academic_session_id: uuid.UUID
+) -> list[NarrativeSection]:
+    """The sections one class writes this session, in card order (D128, D130).
+
+    An early-years class: its report's sections. A primary class: the
+    sections that belong to no subject, with the passage of each subject the
+    class is taught — in the class's own subject order — at the head of the
+    curriculum block.
+    """
+    if klass.report_type is not ReportType.PRIMARY:
+        return list(await active_sections(db, actor, klass.report_type))
+
+    general = [
+        section
+        for section in await active_sections(db, actor, ReportType.PRIMARY)
+        if section.subject_id is None
+    ]
+    subject_sections = list(
+        await all_of(
+            db,
+            scope.scoped_narrative_sections(actor)
+            .join(ClassSubject, ClassSubject.subject_id == NarrativeSection.subject_id)
+            .join(Subject, Subject.id == ClassSubject.subject_id)
+            .where(
+                NarrativeSection.is_active.is_(True),
+                NarrativeSection.report_type == ReportType.PRIMARY,
+                ClassSubject.school_id == actor.school_id,
+                ClassSubject.class_id == klass.id,
+                ClassSubject.academic_session_id == academic_session_id,
+            )
+            .order_by(ClassSubject.display_order, Subject.display_order, Subject.name),
+        )
+    )
+    if not subject_sections:
+        return general
+
+    letter = _letter_of(subject_sections[0].code)
+    at = next(
+        (i for i, section in enumerate(general) if _letter_of(section.code) >= letter),
+        len(general),
+    )
+    return [*general[:at], *subject_sections, *general[at:]]
+
+
+async def subject_teachers(
+    db: AsyncSession, actor: User, class_id: uuid.UUID, academic_session_id: uuid.UUID
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Subject id → the teacher assigned to it for this class (D130)."""
+    return dict(
+        await rows_of(
+            db,
+            select(ClassSubject.subject_id, TeachingAssignment.teacher_user_id)
+            .join(TeachingAssignment, TeachingAssignment.class_subject_id == ClassSubject.id)
+            .where(
+                ClassSubject.school_id == actor.school_id,
+                ClassSubject.class_id == class_id,
+                ClassSubject.academic_session_id == academic_session_id,
+            ),
+        )
+    )
+
+
+async def subject_teacher_names(
+    db: AsyncSession, actor: User, class_id: uuid.UUID, academic_session_id: uuid.UUID
+) -> dict[uuid.UUID, str]:
+    """Subject id → the name of its teacher for this class (D130).
+
+    Read by school: a teacher's name on a colleague's passage is no more than
+    the class page already shows.
+    """
+    teachers = await subject_teachers(db, actor, class_id, academic_session_id)
+    if not teachers:
+        return {}
+    names = dict(
+        await rows_of(
+            db,
+            select(User.id, User.full_name).where(
+                User.school_id == actor.school_id, User.id.in_(set(teachers.values()))
+            ),
+        )
+    )
+    return {subject: names[teacher] for subject, teacher in teachers.items() if teacher in names}
+
+
+def refuse_if_subject_section(section: NarrativeSection, doing: str) -> None:
+    if section.subject_id is not None:
+        raise Invalid(
+            f"{section.label} is a subject's passage: it follows the subject and its teacher "
+            f"writes it, so it can't be {doing} here. Change the subject on the Subjects page, "
+            "or who teaches it on the class page."
+        )
+
+
 async def count_active_sections(
     db: AsyncSession, actor: User, report_type: ReportType = ReportType.PRIMARY
 ) -> int:
@@ -358,7 +576,7 @@ async def set_assignments(
     session_id = await academic.resolve_session_id(db, actor, academic_session_id)
 
     known = {
-        section.id
+        section.id: section
         for section in await all_of(
             db,
             scope.scoped_narrative_sections(actor).where(
@@ -366,9 +584,11 @@ async def set_assignments(
             ),
         )
     }
-    unknown = set(assignments) - known
+    unknown = set(assignments) - set(known)
     if unknown:
         raise Invalid("One or more of those narrative sections does not exist.")
+    for section in known.values():
+        refuse_if_subject_section(section, "handed to another teacher")
 
     for teacher_user_id in assignments.values():
         if teacher_user_id is not None:
@@ -524,6 +744,7 @@ async def delete_section(
         scope.scoped_narrative_sections(actor).where(NarrativeSection.id == section_id),
         "narrative section",
     )
+    refuse_if_subject_section(record, "deleted")
     await refuse_if_in_use(
         db,
         thing=f"{record.label}",
@@ -662,6 +883,9 @@ class Passage:
     entry: NarrativeEntry | None
     # False when this section belongs to somebody else for this class (D15).
     writable: bool
+    # A subject's passage (D130): who teaches the subject to this class, or
+    # None while nobody is assigned.
+    author_name: str | None = None
 
     @property
     def is_complete(self) -> bool:
@@ -755,7 +979,7 @@ async def class_narrative(
 ) -> ClassNarrative:
     """The class roll with each pupil's progress through the sixteen sections."""
     klass, term = await _class_and_term(db, actor, class_id, term_id)
-    sections = list(await active_sections(db, actor, klass.report_type))
+    sections = await class_sections(db, actor, klass, term.academic_session_id)
     section_ids = [section.id for section in sections]
 
     writable = await policy.writable_narrative_sections(
@@ -843,7 +1067,7 @@ async def pupil_narrative(
         db, actor, pupil_id=pupil_id, academic_session_id=term.academic_session_id
     )
 
-    sections = list(await active_sections(db, actor, klass.report_type))
+    sections = await class_sections(db, actor, klass, term.academic_session_id)
     writable = await policy.writable_narrative_sections(
         db, actor, klass.id, term.academic_session_id
     )
@@ -882,6 +1106,7 @@ async def pupil_narrative(
         )
 
     state = await workflow.state_of(db, actor, class_id=klass.id, term_id=term.id)
+    authors = await subject_teacher_names(db, actor, klass.id, term.academic_session_id)
 
     return PupilNarrative(
         pupil=pupil,
@@ -892,6 +1117,7 @@ async def pupil_narrative(
                 section=section,
                 entry=entries.get(section.id),
                 writable=section.id in writable,
+                author_name=authors.get(section.subject_id) if section.subject_id else None,
             )
             for section in sections
         ],
@@ -930,7 +1156,8 @@ async def save_pupil_narrative(
     workflow.refuse_if_locked(state)
 
     sections = {
-        section.id: section for section in await active_sections(db, actor, klass.report_type)
+        section.id: section
+        for section in await class_sections(db, actor, klass, term.academic_session_id)
     }
     writable = await policy.writable_narrative_sections(
         db, actor, klass.id, term.academic_session_id
@@ -1027,9 +1254,15 @@ async def save_pupil_narrative(
 async def narrative_is_complete(
     db: AsyncSession, actor: User, *, pupil_id: uuid.UUID, term_id: uuid.UUID
 ) -> bool:
-    """R8: every active section has a non-empty body."""
-    total = await count_active_sections(db, actor)
-    if total == 0:
+    """R8: every section of the pupil's class has a non-empty body (D130)."""
+    term = await one_or_404(db, scope.scoped_terms(actor).where(Term.id == term_id), "term")
+    klass = await _enrolled_class_of(
+        db, actor, pupil_id=pupil_id, academic_session_id=term.academic_session_id
+    )
+    section_ids = [
+        section.id for section in await class_sections(db, actor, klass, term.academic_session_id)
+    ]
+    if not section_ids:
         return False
 
     written = await db.scalar(
@@ -1039,7 +1272,192 @@ async def narrative_is_complete(
             ),
             NarrativeEntry.term_id == term_id,
             NarrativeEntry.pupil_id == pupil_id,
+            NarrativeEntry.section_id.in_(section_ids),
             has_text(NarrativeEntry.body),
         )
     )
-    return (written or 0) >= total
+    return (written or 0) >= len(section_ids)
+
+
+# ---------------------------------------------------------------------------
+# One subject's passage for a whole class (D130)
+# ---------------------------------------------------------------------------
+#
+# The subject teacher's screen. The class teacher works pupil by pupil
+# through every section; a subject teacher writes one section, so the
+# efficient shape is the other way round — one section, every pupil.
+
+
+@dataclass(frozen=True)
+class SubjectPassageInput:
+    pupil_id: uuid.UUID
+    body: str | None
+
+
+@dataclass(frozen=True)
+class SubjectNarrative:
+    klass: Class
+    term: Term
+    class_subject: ClassSubject
+    section: NarrativeSection
+    pupils: Sequence[Pupil]
+    entries: dict[uuid.UUID, NarrativeEntry]
+    state: ClassTermState
+    writable: bool
+    editable: bool
+
+    @property
+    def written(self) -> int:
+        return sum(
+            1
+            for pupil in self.pupils
+            if pupil.id in self.entries and (self.entries[pupil.id].body or "").strip()
+        )
+
+
+async def subject_narrative(
+    db: AsyncSession, actor: User, *, class_subject_id: uuid.UUID, term_id: uuid.UUID
+) -> SubjectNarrative:
+    """One subject's passage for every pupil of the class, for one term."""
+    class_subject = await one_or_404(
+        db,
+        scope.scoped_class_subjects(actor).where(ClassSubject.id == class_subject_id),
+        "class subject",
+    )
+    klass, term = await _class_and_term(db, actor, class_subject.class_id, term_id)
+    if class_subject.academic_session_id != term.academic_session_id:
+        raise Invalid("That term is in a different session from this class's subject list.")
+    if klass.report_type is not ReportType.PRIMARY:
+        raise Invalid(
+            f"{klass.name} gets the early-years progress report, which has no subject passages."
+        )
+
+    section = await db.scalar(
+        scope.scoped_narrative_sections(actor).where(
+            NarrativeSection.subject_id == class_subject.subject_id
+        )
+    )
+    if section is None:
+        # Offered by something other than the class page (an import, the
+        # seed): give the subject its passage now rather than refuse.
+        await ensure_subject_sections(db, actor.school_id, [class_subject.subject_id])
+        await db.commit()
+        section = await db.scalar(
+            scope.scoped_narrative_sections(actor).where(
+                NarrativeSection.subject_id == class_subject.subject_id
+            )
+        )
+        assert section is not None
+
+    pupils = await results.pupils_of(
+        db, actor, class_id=klass.id, academic_session_id=term.academic_session_id
+    )
+    entries = {
+        entry.pupil_id: entry
+        for entry in await all_of(
+            db,
+            scope.scoped_narrative_entries(actor, term.academic_session_id)
+            .where(
+                NarrativeEntry.term_id == term.id,
+                NarrativeEntry.section_id == section.id,
+                NarrativeEntry.pupil_id.in_([pupil.id for pupil in pupils]),
+            )
+            .execution_options(populate_existing=True),
+        )
+    }
+    writable = section.id in await policy.writable_narrative_sections(
+        db, actor, klass.id, term.academic_session_id
+    )
+    state = await workflow.state_of(db, actor, class_id=klass.id, term_id=term.id)
+    return SubjectNarrative(
+        klass=klass,
+        term=term,
+        class_subject=class_subject,
+        section=section,
+        pupils=pupils,
+        entries=entries,
+        state=state,
+        writable=writable and section.is_active,
+        editable=workflow.teacher_may_edit(state),
+    )
+
+
+async def save_subject_narrative(
+    db: AsyncSession,
+    actor: User,
+    *,
+    class_subject_id: uuid.UUID,
+    term_id: uuid.UUID,
+    rows: Sequence[SubjectPassageInput],
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> SubjectNarrative:
+    """Upsert one subject's passage for a set of pupils, all or none."""
+    found = await subject_narrative(db, actor, class_subject_id=class_subject_id, term_id=term_id)
+    if not found.writable:
+        raise NotPermitted(
+            f"{found.section.label} for {found.klass.name} is written by the teacher assigned "
+            "to that subject."
+        )
+    workflow.refuse_if_locked(found.state)
+
+    known = {pupil.id for pupil in found.pupils}
+    errors: dict[str, dict[str, str]] = {}
+    for row in rows:
+        if row.pupil_id not in known:
+            errors[str(row.pupil_id)] = {
+                "pupil_id": "This pupil is not in this class for this session."
+            }
+        elif row.body is not None and len(row.body) > MAX_PASSAGE_LENGTH:
+            errors[str(row.pupil_id)] = {
+                "body": f"Longer than {MAX_PASSAGE_LENGTH} characters, which will not fit on "
+                "the card."
+            }
+    if errors:
+        raise RowErrors(
+            f"{len(errors)} of {len(rows)} passages were rejected, so nothing was saved.", errors
+        )
+
+    created = 0
+    for row in rows:
+        entry = found.entries.get(row.pupil_id)
+        if entry is None:
+            entry = NarrativeEntry(
+                school_id=actor.school_id,
+                term_id=found.term.id,
+                pupil_id=row.pupil_id,
+                section_id=found.section.id,
+            )
+            db.add(entry)
+            created += 1
+        entry.body = None if row.body is None else row.body.rstrip()
+        entry.written_by = actor.id
+
+    await db.flush()
+    await workflow.mark_in_progress(
+        db,
+        actor,
+        class_id=found.klass.id,
+        term_id=found.term.id,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    await audit.record(
+        db,
+        school_id=actor.school_id,
+        action=AuditAction.NARRATIVE_SAVED,
+        entity_type="class_subject",
+        entity_id=class_subject_id,
+        actor_id=actor.id,
+        # Counts and the section code only: a passage is about a named child.
+        after={
+            "term_id": str(term_id),
+            "code": found.section.code,
+            "pupils_saved": len(rows),
+            "passages_created": created,
+        },
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    await db.commit()
+    return await subject_narrative(db, actor, class_subject_id=class_subject_id, term_id=term_id)

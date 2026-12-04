@@ -12,7 +12,7 @@ import logging
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.authz import policy, scope
@@ -21,12 +21,15 @@ from app.models import (
     Class,
     ClassSubject,
     ClassTeacher,
+    CommentBank,
+    NarrativeEntry,
+    NarrativeSection,
     ResultEntry,
     Subject,
     TeachingAssignment,
     User,
 )
-from app.services import academic, audit
+from app.services import academic, audit, narrative
 from app.services.errors import Conflict, Invalid
 from app.services.removal import Dependent, refuse_if_in_use
 from app.services.support import all_of, integrity_guard, one_or_404
@@ -179,6 +182,9 @@ async def update_subject(
         if parent_is_self:
             raise Invalid("A subject cannot sit under itself.")
 
+    # Its narrative passage carries its name (D130).
+    await narrative.rename_subject_section(db, record)
+
     async with integrity_guard(db, "A subject with that name already exists."):
         await db.flush()
 
@@ -323,6 +329,8 @@ async def set_class_subjects(
 
     async with integrity_guard(db, "That subject is already offered to this class."):
         await db.flush()
+    # Every subject a class is taught has its narrative passage (D130).
+    await narrative.ensure_subject_sections(db, actor.school_id, wanted)
 
     await audit.record(
         db,
@@ -565,8 +573,33 @@ async def delete_subject(
                 .select_from(Subject)
                 .where(Subject.parent_subject_id == record.id),
             ),
+            Dependent(
+                "written narrative passage",
+                "written narrative passages",
+                select(func.count())
+                .select_from(NarrativeEntry)
+                .join(NarrativeSection, NarrativeSection.id == NarrativeEntry.section_id)
+                .where(NarrativeSection.subject_id == record.id),
+            ),
         ],
         instead="Retire it instead (untick Active), or remove it from those classes first.",
+    )
+
+    # Its unwritten narrative passage goes with it (the foreign key cascades),
+    # and so do the phrases written for that passage.
+    codes = select(NarrativeSection.code).where(
+        NarrativeSection.school_id == actor.school_id, NarrativeSection.subject_id == record.id
+    )
+    await db.execute(
+        delete(CommentBank).where(
+            CommentBank.school_id == actor.school_id, CommentBank.scope.in_(codes)
+        )
+    )
+    await db.execute(
+        delete(NarrativeSection).where(
+            NarrativeSection.school_id == actor.school_id,
+            NarrativeSection.subject_id == record.id,
+        )
     )
 
     before = audit.snapshot(record, SUBJECT_FIELDS)

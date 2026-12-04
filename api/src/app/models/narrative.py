@@ -11,9 +11,11 @@ import uuid
 from sqlalchemy import (
     Boolean,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,6 +33,14 @@ class NarrativeSection(Base):
     __tablename__ = "narrative_sections"
     __table_args__ = (
         UniqueConstraint("school_id", "code", name="uq_narrative_sections_school_id_code"),
+        # One curriculum section per subject (D130).
+        Index(
+            "uq_narrative_sections_school_id_subject_id",
+            "school_id",
+            "subject_id",
+            unique=True,
+            postgresql_where=text("subject_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -50,6 +60,14 @@ class NarrativeSection(Base):
         default=ReportType.PRIMARY,
         server_default=ReportType.PRIMARY.value,
     )
+    # A subject's own passage (D130). Set, the section is that subject's
+    # curriculum narrative: it appears on the card of every class taught the
+    # subject, its label follows the subject's name, and the subject's
+    # teacher for the class writes it. Null for everything else (B to J,
+    # and anything an admin adds), which the class teacher writes.
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("subjects.id", ondelete="CASCADE")
+    )
 
     def __repr__(self) -> str:
         return f"<NarrativeSection {self.code}>"
@@ -58,15 +76,13 @@ class NarrativeSection(Base):
 class NarrativeSectionAssignment(Base):
     """Who writes one section for one class (B1, docs/DECISIONS.md D15).
 
-    The specialist teacher writes the curriculum area for their own subject;
-    the class teacher writes everything else. Where no row exists for a
-    section, the class teacher writes it — so the common case needs no
+    Where no row exists for a section, the class teacher writes it — so the common case needs no
     configuration at all.
 
-    Deliberately **not** linked to `subjects`. §1.4's seven curriculum areas
-    are a different list from the eighteen scored subjects, and the mapping
-    does not close: "Art & Music" has no scored counterpart. An explicit
-    assignment sidesteps that and keeps authorship as data the school edits.
+    Since D130 the curriculum passages are per subject and follow the
+    subject's teaching assignment instead, so this table only hands a
+    *non-subject* section (B to J, or one an admin added) to someone other
+    than the class teacher.
     """
 
     __tablename__ = "narrative_section_assignments"

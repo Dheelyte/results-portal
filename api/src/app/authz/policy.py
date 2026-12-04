@@ -251,6 +251,16 @@ async def can_write_narrative(
         else scope.current_session_id(user.school_id)
     )
 
+    subject_id = await db.scalar(
+        select(NarrativeSection.subject_id).where(
+            NarrativeSection.school_id == user.school_id, NarrativeSection.id == section_id
+        )
+    )
+    if subject_id is not None:
+        # D130: a subject's passage is its teacher's for this class, and
+        # nobody's while no teacher is assigned.
+        return section_id in await _subject_sections_taught_by(db, user, class_id, session_id)
+
     assignee = await db.scalar(
         select(NarrativeSectionAssignment.teacher_user_id).where(
             NarrativeSectionAssignment.school_id == user.school_id,
@@ -405,6 +415,10 @@ async def writable_narrative_sections(
     A section assigned to *somebody else* is writable by neither the class
     teacher nor anyone but that person, which is the whole point of the
     assignment.
+
+    A subject's own section (D130) is outside both rules: the teacher
+    assigned to that subject for this class writes it, and nobody else —
+    not the class teacher, even while no subject teacher is assigned.
     """
     if not can(user, Action.WRITE_NARRATIVE):
         return set()
@@ -423,7 +437,7 @@ async def writable_narrative_sections(
         )
         .scalars()
         .all()
-    )
+    ) | await _subject_sections_taught_by(db, user, class_id, session_id)
 
     if not await is_class_teacher_of(db, user, class_id, academic_session_id):
         return mine
@@ -447,7 +461,10 @@ async def writable_narrative_sections(
             (
                 await db.execute(
                     scope.scoped_narrative_sections(user)
-                    .where(NarrativeSection.is_active.is_(True))
+                    .where(
+                        NarrativeSection.is_active.is_(True),
+                        NarrativeSection.subject_id.is_(None),
+                    )
                     .with_only_columns(NarrativeSection.id)
                 )
             )
@@ -458,6 +475,34 @@ async def writable_narrative_sections(
     )
 
     return mine | unassigned
+
+
+async def _subject_sections_taught_by(
+    db: AsyncSession, user: User, class_id: uuid.UUID, session_id: object
+) -> set[uuid.UUID]:
+    """The subject sections (D130) whose subject this user teaches this class.
+
+    `session_id` is a session's id or `scope.current_session_id`'s subquery.
+    """
+    return set(
+        (
+            await db.execute(
+                select(NarrativeSection.id)
+                .join(ClassSubject, ClassSubject.subject_id == NarrativeSection.subject_id)
+                .join(TeachingAssignment, TeachingAssignment.class_subject_id == ClassSubject.id)
+                .where(
+                    NarrativeSection.school_id == user.school_id,
+                    NarrativeSection.is_active.is_(True),
+                    ClassSubject.school_id == user.school_id,
+                    ClassSubject.class_id == class_id,
+                    ClassSubject.academic_session_id == session_id,
+                    TeachingAssignment.teacher_user_id == user.id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
 
 
 async def teaches_any_class_subject(db: AsyncSession, user: User) -> bool:

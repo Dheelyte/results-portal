@@ -424,7 +424,7 @@ function NarrativeSections({
       description={
         early
           ? "The questions on the early-years progress report, in form order. A heading with “ — ” prints its second part as a sub-heading. Retire a question rather than deleting it — past reports still cite it."
-          : "The written passages on the card's assessment pages, in card order. Retire a section rather than deleting it — past cards still cite it."
+          : "The written passages on the card's assessment pages. Every subject a class is taught has its own passage under Area of Curriculum, written by that subject's teacher; the rest are the class teacher's. Retire a section rather than deleting it — past cards still cite it."
       }
       actions={
         <>
@@ -516,11 +516,23 @@ function NarrativeSections({
               </Cell>
               <Cell className="text-[var(--muted)]">{value.group_label ?? "—"}</Cell>
               <Cell>
-                <Input
-                  aria-label={`Label of ${section.code}`}
-                  value={value.label}
-                  onChange={(event) => change({ label: event.target.value })}
-                />
+                {section.subject_id ? (
+                  // A subject's passage (D130): named after the subject and
+                  // written by its teacher, so it is changed on the Subjects
+                  // page rather than here.
+                  <span>
+                    <span className="font-medium">{section.label}</span>
+                    <span className="block text-xs text-[var(--muted)]">
+                      Subject passage — renamed with the subject, written by its teacher
+                    </span>
+                  </span>
+                ) : (
+                  <Input
+                    aria-label={`Label of ${section.code}`}
+                    value={value.label}
+                    onChange={(event) => change({ label: event.target.value })}
+                  />
+                )}
               </Cell>
               <Cell className="font-mono text-xs text-[var(--muted)]">{section.code}</Cell>
               <Cell>
@@ -528,10 +540,12 @@ function NarrativeSections({
                   type="checkbox"
                   aria-label={`${section.label} is active`}
                   checked={value.is_active}
+                  disabled={Boolean(section.subject_id)}
                   onChange={(event) => change({ is_active: event.target.checked })}
                 />
               </Cell>
               <Cell className="text-right">
+                {section.subject_id ? null : (
                 <RowActions
                   label={section.label}
                   disabled={dirty}
@@ -547,6 +561,7 @@ function NarrativeSections({
                     })
                   }
                 />
+                )}
               </Cell>
             </Row>
           );

@@ -30,7 +30,6 @@ from app.seed.demo import seed_demo
 from app.seed.reference import (
     BEHAVIOURAL_SECTIONS,
     CURRICULUM_AREA,
-    CURRICULUM_AREAS,
     ENGLISH_CHILDREN,
     STANDALONE_SUBJECTS,
     seed_reference,
@@ -137,8 +136,11 @@ async def test_the_bands_cover_zero_to_a_hundred_without_gaps(
         assert upper.min_score == lower.max_score + 1
 
 
-async def test_there_are_sixteen_narrative_sections(session: AsyncSession, school: School) -> None:
-    """Seven curriculum areas plus B-J. Not seventeen — see DECISIONS D27."""
+async def test_the_curriculum_block_is_a_passage_per_scored_subject(
+    session: AsyncSession, school: School
+) -> None:
+    """D130: one passage per scored subject under "Area of Curriculum", then
+    B-J. The seven fixed areas this replaced are no longer seeded."""
     await seed_reference(session, school.id)
 
     sections = (
@@ -146,40 +148,39 @@ async def test_there_are_sixteen_narrative_sections(session: AsyncSession, schoo
             await session.execute(
                 select(NarrativeSection)
                 .where(NarrativeSection.school_id == school.id)
-                .order_by(NarrativeSection.display_order)
+                .order_by(NarrativeSection.display_order, NarrativeSection.code)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    scored = (
+        (
+            await session.execute(
+                select(Subject).where(Subject.school_id == school.id, Subject.is_group.is_(False))
             )
         )
         .scalars()
         .all()
     )
 
-    assert len(sections) == 16
-    assert len(CURRICULUM_AREAS) == 7
+    curriculum = [s for s in sections if s.subject_id is not None]
+    assert {s.subject_id for s in curriculum} == {s.id for s in scored}
+    assert {s.label for s in curriculum} == {s.name for s in scored}
+    assert all(s.group_label == CURRICULUM_AREA and s.code.startswith("A.") for s in curriculum)
     assert len(BEHAVIOURAL_SECTIONS) == 9
-
-    grouped = [s for s in sections if s.group_label == CURRICULUM_AREA]
-    assert len(grouped) == 7
-    assert [s.code for s in sections[7:]] == ["B", "C", "D", "E", "F", "G", "H", "I", "J"]
-
-
-async def test_the_curriculum_areas_are_not_the_scored_subjects(
-    session: AsyncSession, school: School
-) -> None:
-    """§1.4 says so explicitly, and D15's design depends on it: "Art & Music"
-    has no scored counterpart at all."""
-    await seed_reference(session, school.id)
-
-    scored = {
-        s.name
-        for s in (
-            await session.execute(select(Subject).where(Subject.is_group.is_(False)))
-        ).scalars()
-    }
-    areas = {label for _, label in CURRICULUM_AREAS}
-
-    assert "Art & Music" in areas
-    assert "Art & Music" not in scored
-    assert areas != scored
+    assert [s.code for s in sections if s.subject_id is None] == [
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+    ]
+    assert "Art & Music" not in {s.label for s in sections}
 
 
 # ---------------------------------------------------------------------------

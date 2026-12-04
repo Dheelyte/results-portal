@@ -173,3 +173,123 @@ def test_the_chain_is_linear_and_rooted_at_the_baseline() -> None:
         assert not isinstance(revision.down_revision, tuple), (
             f"{revision.revision} is a merge point"
         )
+
+
+async def test_0010_replaces_the_fixed_areas_with_a_passage_per_subject(
+    empty_database: str,
+) -> None:
+    """D130 on data shaped like production's: the seven areas go, unless one
+    holds a passage, which is retired instead; every scored subject gets its
+    passage; B and its phrases are untouched."""
+    config = alembic_config(empty_database)
+    await run_alembic(config, command.upgrade, "0009")
+
+    ids = {key: uuid.uuid4() for key in ("school", "session", "term", "pupil", "group", "maths")}
+    areas = {code: uuid.uuid4() for code in ("A.mathematics", "A.science", "A.art_and_music")}
+    b = uuid.uuid4()
+    engine = create_async_engine(empty_database)
+    try:
+        async with engine.begin() as connection:
+            run = connection.execute
+            await run(
+                text("INSERT INTO schools (id, name, short_name) VALUES (:id, 'S', 'S')"),
+                {"id": ids["school"]},
+            )
+            await run(
+                text(
+                    "INSERT INTO academic_sessions (id, school_id, name, starts_on, ends_on) "
+                    "VALUES (:id, :school, '2026/2027', '2026-09-14', '2027-07-23')"
+                ),
+                {"id": ids["session"], "school": ids["school"]},
+            )
+            await run(
+                text(
+                    "INSERT INTO terms (id, school_id, academic_session_id, number, starts_on, "
+                    "ends_on) VALUES (:id, :school, :session, 'first', '2026-09-14', "
+                    "'2026-12-11')"
+                ),
+                {"id": ids["term"], "school": ids["school"], "session": ids["session"]},
+            )
+            await run(
+                text(
+                    "INSERT INTO pupils (id, school_id, first_name, last_name) "
+                    "VALUES (:id, :school, 'Ada', 'Okafor')"
+                ),
+                {"id": ids["pupil"], "school": ids["school"]},
+            )
+            await run(
+                text(
+                    "INSERT INTO subjects (id, school_id, name, is_group) VALUES "
+                    "(:group, :school, 'English', true), (:maths, :school, 'Mathematics', false)"
+                ),
+                {"group": ids["group"], "maths": ids["maths"], "school": ids["school"]},
+            )
+            for order, (code, section_id) in enumerate(areas.items()):
+                await run(
+                    text(
+                        "INSERT INTO narrative_sections (id, school_id, code, label, "
+                        "group_label, display_order) VALUES (:id, :school, :code, :code, "
+                        "'Area of Curriculum', :order)"
+                    ),
+                    {"id": section_id, "school": ids["school"], "code": code, "order": order},
+                )
+            await run(
+                text(
+                    "INSERT INTO narrative_sections (id, school_id, code, label, display_order) "
+                    "VALUES (:id, :school, 'B', 'Work/Study Habits', 7)"
+                ),
+                {"id": b, "school": ids["school"]},
+            )
+            await run(
+                text(
+                    "INSERT INTO comment_bank (id, school_id, scope, text) VALUES "
+                    "(:one, :school, 'A.science', 'Curious.'), (:two, :school, 'B', 'Tidy.')"
+                ),
+                {"one": uuid.uuid4(), "two": uuid.uuid4(), "school": ids["school"]},
+            )
+            # Somebody wrote in Art & Music: it must survive, retired.
+            await run(
+                text(
+                    "INSERT INTO narrative_entries (id, school_id, term_id, pupil_id, "
+                    "section_id, body) VALUES (:id, :school, :term, :pupil, :section, 'Paints.')"
+                ),
+                {
+                    "id": uuid.uuid4(),
+                    "school": ids["school"],
+                    "term": ids["term"],
+                    "pupil": ids["pupil"],
+                    "section": areas["A.art_and_music"],
+                },
+            )
+
+        await run_alembic(config, command.upgrade, "0010")
+
+        async with engine.connect() as connection:
+            sections = {
+                row.code: row
+                for row in await connection.execute(
+                    text(
+                        "SELECT code, label, group_label, is_active, subject_id "
+                        "FROM narrative_sections"
+                    )
+                )
+            }
+            phrases = set(
+                (await connection.execute(text("SELECT scope FROM comment_bank"))).scalars()
+            )
+    finally:
+        await engine.dispose()
+
+    assert "A.science" not in sections
+    assert sections["A.art_and_music"].is_active is False
+    assert sections["B"].is_active is True
+    # The old Mathematics area was deleted, so the subject's passage takes the code.
+    maths = sections["A.mathematics"]
+    assert maths.subject_id == ids["maths"]
+    assert (maths.label, maths.group_label, maths.is_active) == (
+        "Mathematics",
+        "Area of Curriculum",
+        True,
+    )
+    assert [row for row in sections.values() if row.subject_id == ids["group"]] == []
+    assert phrases == {"B"}

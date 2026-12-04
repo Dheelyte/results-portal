@@ -323,9 +323,18 @@
             "title": "Entered Count",
             "type": "object"
           },
+          "narrative_written": {
+            "default": 0,
+            "title": "Narrative Written",
+            "type": "integer"
+          },
           "pupil_count": {
             "title": "Pupil Count",
             "type": "integer"
+          },
+          "report_type": {
+            "$ref": "#/components/schemas/ReportType",
+            "default": "primary"
           },
           "state": {
             "$ref": "#/components/schemas/ClassTermState"
@@ -4094,6 +4103,18 @@
           },
           "report_type": {
             "$ref": "#/components/schemas/ReportType"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
           }
         },
         "required": [
@@ -4731,6 +4752,17 @@
       "PassageRead": {
         "description": "One section of one pupil's narrative.",
         "properties": {
+          "author_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Name"
+          },
           "body": {
             "anyOf": [
               {
@@ -4773,6 +4805,18 @@
             "format": "uuid",
             "title": "Section Id",
             "type": "string"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
           },
           "updated_at": {
             "anyOf": [
@@ -6227,6 +6271,18 @@
             "title": "Section Id",
             "type": "string"
           },
+          "subject_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
+          },
           "writable": {
             "title": "Writable",
             "type": "boolean"
@@ -6530,6 +6586,207 @@
           "name"
         ],
         "title": "SubjectCreate",
+        "type": "object"
+      },
+      "SubjectNarrativeRead": {
+        "description": "One subject's passage for every pupil of a class (D130).",
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "class_name": {
+            "title": "Class Name",
+            "type": "string"
+          },
+          "class_subject_id": {
+            "format": "uuid",
+            "title": "Class Subject Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "roll_size": {
+            "title": "Roll Size",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectPassageRead"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ClassTermState"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          },
+          "term_id": {
+            "format": "uuid",
+            "title": "Term Id",
+            "type": "string"
+          },
+          "writable": {
+            "title": "Writable",
+            "type": "boolean"
+          },
+          "written": {
+            "title": "Written",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "class_subject_id",
+          "class_id",
+          "class_name",
+          "subject_id",
+          "term_id",
+          "section_id",
+          "code",
+          "label",
+          "written",
+          "roll_size",
+          "writable",
+          "state",
+          "editable"
+        ],
+        "title": "SubjectNarrativeRead",
+        "type": "object"
+      },
+      "SubjectNarrativeSave": {
+        "additionalProperties": false,
+        "description": "One subject's passage for a set of pupils (D130). Applied all or none.",
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectPassageSave"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "SubjectNarrativeSave",
+        "type": "object"
+      },
+      "SubjectPassageRead": {
+        "properties": {
+          "admission_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission Number"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
+          },
+          "pupil_id": {
+            "format": "uuid",
+            "title": "Pupil Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "pupil_id",
+          "first_name",
+          "last_name"
+        ],
+        "title": "SubjectPassageRead",
+        "type": "object"
+      },
+      "SubjectPassageSave": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "pupil_id": {
+            "format": "uuid",
+            "title": "Pupil Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pupil_id"
+        ],
+        "title": "SubjectPassageSave",
         "type": "object"
       },
       "SubjectRead": {
@@ -7977,6 +8234,136 @@
         "summary": "Save Entries",
         "tags": [
           "teacher: score entry"
+        ]
+      }
+    },
+    "/api/v1/class-subjects/{class_subject_id}/narrative": {
+      "get": {
+        "description": "One subject's written passage for every pupil of the class (D130).",
+        "operationId": "read_subject_narrative_api_v1_class_subjects__class_subject_id__narrative_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_subject_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Subject Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which term's records.",
+            "in": "query",
+            "name": "term_id",
+            "required": true,
+            "schema": {
+              "description": "Which term's records.",
+              "format": "uuid",
+              "title": "Term Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectNarrativeRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Subject Narrative",
+        "tags": [
+          "teacher: narrative and class records"
+        ]
+      },
+      "put": {
+        "description": "Save the subject's passage for a set of pupils, all or none. Its teacher only.",
+        "operationId": "save_subject_narrative_api_v1_class_subjects__class_subject_id__narrative_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_subject_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Subject Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which term's records.",
+            "in": "query",
+            "name": "term_id",
+            "required": true,
+            "schema": {
+              "description": "Which term's records.",
+              "format": "uuid",
+              "title": "Term Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectNarrativeSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectNarrativeRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Subject Narrative",
+        "tags": [
+          "teacher: narrative and class records"
         ]
       }
     },

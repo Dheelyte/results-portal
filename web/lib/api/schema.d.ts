@@ -229,6 +229,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/class-subjects/{class_subject_id}/narrative": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Subject Narrative
+         * @description One subject's written passage for every pupil of the class (D130).
+         */
+        get: operations["read_subject_narrative_api_v1_class_subjects__class_subject_id__narrative_get"];
+        /**
+         * Save Subject Narrative
+         * @description Save the subject's passage for a set of pupils, all or none. Its teacher only.
+         */
+        put: operations["save_subject_narrative_api_v1_class_subjects__class_subject_id__narrative_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/class-subjects/{class_subject_id}/teacher": {
         parameters: {
             query?: never;
@@ -1941,8 +1965,15 @@ export interface components {
             entered_count?: {
                 [key: string]: number;
             };
+            /**
+             * Narrative Written
+             * @default 0
+             */
+            narrative_written: number;
             /** Pupil Count */
             pupil_count: number;
+            /** @default primary */
+            report_type: components["schemas"]["ReportType"];
             state: components["schemas"]["ClassTermState"];
             /**
              * Subject Id
@@ -3334,6 +3365,8 @@ export interface components {
             /** Label */
             label: string;
             report_type: components["schemas"]["ReportType"];
+            /** Subject Id */
+            subject_id?: string | null;
         };
         /** NarrativeSectionSave */
         NarrativeSectionSave: {
@@ -3512,6 +3545,8 @@ export interface components {
          * @description One section of one pupil's narrative.
          */
         PassageRead: {
+            /** Author Name */
+            author_name?: string | null;
             /** Body */
             body?: string | null;
             /** Code */
@@ -3529,6 +3564,8 @@ export interface components {
              * Format: uuid
              */
             section_id: string;
+            /** Subject Id */
+            subject_id?: string | null;
             /** Updated At */
             updated_at?: string | null;
             /** Writable */
@@ -4054,6 +4091,8 @@ export interface components {
              * Format: uuid
              */
             section_id: string;
+            /** Subject Id */
+            subject_id?: string | null;
             /** Writable */
             writable: boolean;
         };
@@ -4186,6 +4225,92 @@ export interface components {
              * @description The group heading this sits under. English is the only one on the card.
              */
             parent_subject_id?: string | null;
+        };
+        /**
+         * SubjectNarrativeRead
+         * @description One subject's passage for every pupil of a class (D130).
+         */
+        SubjectNarrativeRead: {
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Class Name */
+            class_name: string;
+            /**
+             * Class Subject Id
+             * Format: uuid
+             */
+            class_subject_id: string;
+            /** Code */
+            code: string;
+            /** Editable */
+            editable: boolean;
+            /** Label */
+            label: string;
+            /** Roll Size */
+            roll_size: number;
+            /** Rows */
+            rows?: components["schemas"]["SubjectPassageRead"][];
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            state: components["schemas"]["ClassTermState"];
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /**
+             * Term Id
+             * Format: uuid
+             */
+            term_id: string;
+            /** Writable */
+            writable: boolean;
+            /** Written */
+            written: number;
+        };
+        /**
+         * SubjectNarrativeSave
+         * @description One subject's passage for a set of pupils (D130). Applied all or none.
+         */
+        SubjectNarrativeSave: {
+            /** Rows */
+            rows: components["schemas"]["SubjectPassageSave"][];
+        };
+        /** SubjectPassageRead */
+        SubjectPassageRead: {
+            /** Admission Number */
+            admission_number?: string | null;
+            /** Body */
+            body?: string | null;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Middle Name */
+            middle_name?: string | null;
+            /**
+             * Pupil Id
+             * Format: uuid
+             */
+            pupil_id: string;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** SubjectPassageSave */
+        SubjectPassageSave: {
+            /** Body */
+            body?: string | null;
+            /**
+             * Pupil Id
+             * Format: uuid
+             */
+            pupil_id: string;
         };
         /** SubjectRead */
         SubjectRead: {
@@ -4878,6 +5003,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SheetRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_subject_narrative_api_v1_class_subjects__class_subject_id__narrative_get: {
+        parameters: {
+            query: {
+                /** @description Which term's records. */
+                term_id: string;
+            };
+            header?: never;
+            path: {
+                class_subject_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectNarrativeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_subject_narrative_api_v1_class_subjects__class_subject_id__narrative_put: {
+        parameters: {
+            query: {
+                /** @description Which term's records. */
+                term_id: string;
+            };
+            header?: never;
+            path: {
+                class_subject_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectNarrativeSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectNarrativeRead"];
                 };
             };
             /** @description Validation Error */

@@ -153,6 +153,28 @@ export default function TeacherHomePage() {
                 </li>
               );
             })}
+            {/* The subject's written passage on each pupil's card (D130). An
+                early-years class's form has no subject passages. */}
+            {assignment.report_type !== "early_years" ? (
+              <li>
+                <Link
+                  href={`/teacher/${assignment.class_subject_id}/narrative`}
+                  className="flex items-center gap-3 rounded-lg border border-[var(--border)] px-3 py-2.5 transition hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">Written assessment</span>
+                    <span className="block text-xs text-[var(--muted)]">
+                      {assignment.narrative_written ?? 0} of {assignment.pupil_count} written
+                    </span>
+                  </span>
+                  {assignment.pupil_count > 0 &&
+                  (assignment.narrative_written ?? 0) >= assignment.pupil_count ? (
+                    <Badge tone="good">Complete</Badge>
+                  ) : null}
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--muted)]" />
+                </Link>
+              </li>
+            ) : null}
           </ul>
         </Panel>
       ))}

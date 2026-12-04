@@ -28,7 +28,6 @@ from app.models import (
     ClassTeacher,
     Enrollment,
     NarrativeSection,
-    NarrativeSectionAssignment,
     Pupil,
     Subject,
     TeachingAssignment,
@@ -177,25 +176,16 @@ async def school_year(session: AsyncSession, school, password_hash: str):
     await seed_narrative_sections(session, school.id)
     await session.flush()
 
-    # §4.6 singles this one out: "Art & Music" is the curriculum area with no
-    # scored counterpart, so it is the section the school is most likely to
-    # hand to a specialist.
+    # D130: the curriculum block is a passage per subject the class is taught,
+    # written by that subject's teacher. Primary 4 is taught one subject, so
+    # its card is that passage and B to J.
     art_and_music = await session.scalar(
         select(NarrativeSection).where(
             NarrativeSection.school_id == school.id,
-            NarrativeSection.code == "A.art_and_music",
+            NarrativeSection.subject_id == music.id,
         )
     )
-    assert art_and_music is not None, "the seed should create the sixteen sections"
-    session.add(
-        NarrativeSectionAssignment(
-            school_id=school.id,
-            class_id=klass.id,
-            section_id=art_and_music.id,
-            academic_session_id=academic_session.id,
-            teacher_user_id=specialist.id,
-        )
-    )
+    assert art_and_music is not None, "the seed should give each subject its passage"
 
     pupils = []
     for index, surname in enumerate(ROLL, start=1):
@@ -255,12 +245,12 @@ async def test_a_class_teacher_completes_a_pupil_and_moves_to_the_next(
     term_id = str(school_year.term.id)
 
     listing = await class_teacher.get(f"/classes/{class_id}/narrative?term_id={term_id}")
-    assert len(listing["sections"]) == 16, "the school's card has sixteen sections"
+    assert len(listing["sections"]) == 10, "one subject passage, then B to J"
     assert listing["roll_size"] == len(ROLL)
     assert listing["complete_pupils"] == 0
 
-    # D15: fifteen are the class teacher's, one is the specialist's.
-    assert sum(1 for s in listing["sections"] if s["writable"]) == 15
+    # Nine are the class teacher's; the subject passage is its teacher's (D130).
+    assert sum(1 for s in listing["sections"] if s["writable"]) == 9
 
     # The walk. Start at the first pupil and follow next_pupil_id, which is
     # exactly what §8.2's "next pupil" button does.
@@ -268,10 +258,10 @@ async def test_a_class_teacher_completes_a_pupil_and_moves_to_the_next(
     pupil_id = listing["pupils"][0]["pupil_id"]
     while pupil_id:
         written = await class_teacher.write_my_sections(pupil_id)
-        assert written == 15
+        assert written == 9
 
         page = await class_teacher.pupil(pupil_id)
-        assert page["complete_count"] == 15, "fifteen written, one still the specialist's"
+        assert page["complete_count"] == 9, "nine written, one still the subject teacher's"
         assert page["position"] == len(visited) + 1
         assert page["roll_size"] == len(ROLL)
 
@@ -291,7 +281,7 @@ async def test_a_class_teacher_completes_a_pupil_and_moves_to_the_next(
 
     listing = await class_teacher.get(f"/classes/{class_id}/narrative?term_id={term_id}")
     assert listing["complete_pupils"] == len(ROLL)
-    assert all(pupil["written"] == 16 for pupil in listing["pupils"])
+    assert all(pupil["written"] == 10 for pupil in listing["pupils"])
     assert all(pupil["is_complete"] for pupil in listing["pupils"])
 
 

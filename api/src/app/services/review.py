@@ -61,7 +61,7 @@ from app.models import (
     User,
     UserRole,
 )
-from app.services import audit, grading, results, workflow
+from app.services import audit, grading, narrative, results, workflow
 from app.services.errors import Conflict, RowErrors
 from app.services.support import all_of, has_text, one_or_404, rows_of
 
@@ -342,7 +342,7 @@ async def class_review(
     scale = await grading.active_scale(db, actor)
     live_bands = await grading.bands_of(db, actor, scale.id) if scale is not None else []
 
-    sections = list(await narrative_sections(db, actor, klass.report_type))
+    sections = await narrative.class_sections(db, actor, klass, term.academic_session_id)
     narrative_rows: Sequence[NarrativeEntry] = []
     if pupil_ids:
         narrative_rows = await all_of(
@@ -426,25 +426,6 @@ async def class_review(
         return_note=status.return_note if status is not None else None,
         promotion_applies=term.number is TermNumber.THIRD,
         decision_blocked=await policy.review_refusal(db, actor, class_id, term.academic_session_id),
-    )
-
-
-async def narrative_sections(
-    db: AsyncSession, actor: User, report_type: ReportType = ReportType.PRIMARY
-) -> Sequence[NarrativeSection]:
-    """One report's active sections in card order (D128).
-
-    A thin wrapper so this module does not import `services/narrative.py` for
-    one call — review reads the narrative, it does not write it.
-    """
-    return await all_of(
-        db,
-        scope.scoped_narrative_sections(actor)
-        .where(
-            NarrativeSection.is_active.is_(True),
-            NarrativeSection.report_type == report_type,
-        )
-        .order_by(NarrativeSection.display_order),
     )
 
 

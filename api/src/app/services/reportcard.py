@@ -39,6 +39,8 @@ from app.models import (
     Class,
     ClassSubject,
     ClassTeacher,
+    ClassTermState,
+    ClassTermStatus,
     GradeBand,
     GradingScale,
     GrowthRecord,
@@ -57,7 +59,7 @@ from app.models import (
     TermReport,
     User,
 )
-from app.services import cumulative, early_years, marks
+from app.services import cumulative, early_years, marks, narrative
 from app.services.errors import Conflict, NotFound
 from app.services.support import all_of, one_or_404, rows_of
 
@@ -300,7 +302,7 @@ async def build(
         lines=lines,
         grand_total=_grand_total(lines, columns=columns, cumulative=cumulative_columns),
         key=await _key(db, actor, rows),
-        narrative_groups=await _narrative(db, actor, pupil_id=pupil_id, term_id=term.id),
+        narrative_groups=await _narrative(db, actor, pupil_id=pupil_id, term=term, klass=klass),
         class_teacher_comment=report.class_teacher_comment,
         head_teacher_remark=report.head_teacher_remark,
         promotion_decision=report.promotion_decision,
@@ -471,29 +473,58 @@ async def _key(
 
 
 async def _narrative(
-    db: AsyncSession, actor: User, *, pupil_id: uuid.UUID, term_id: uuid.UUID
+    db: AsyncSession, actor: User, *, pupil_id: uuid.UUID, term: Term, klass: Class
 ) -> list[tuple[str, str | None, list[tuple[str, str, str | None]]]]:
-    """The sixteen sections, grouped as §1.4 groups them on the page."""
-    sections = await all_of(
-        db,
-        scope.scoped_narrative_sections(actor)
-        .where(
-            NarrativeSection.is_active.is_(True),
-            NarrativeSection.report_type == ReportType.PRIMARY,
-        )
-        .order_by(NarrativeSection.display_order),
-    )
+    """The written sections, grouped as §1.4 groups them on the page.
+
+    Until the class is approved the card shows the sections the class writes
+    now (`narrative.class_sections`, D130). Once approved it shows what was
+    written, whatever has been retired or reorganised since: an approved
+    card must keep saying what it said. Read by school, not through the
+    caller's scope, for the reason `build` gives (D88).
+    """
     bodies = {
         entry.section_id: entry.body
         for entry in await all_of(
             db,
             select(NarrativeEntry).where(
                 NarrativeEntry.school_id == actor.school_id,
-                NarrativeEntry.term_id == term_id,
+                NarrativeEntry.term_id == term.id,
                 NarrativeEntry.pupil_id == pupil_id,
             ),
         )
     }
+    approved = (
+        await db.scalar(
+            select(ClassTermStatus.state).where(
+                ClassTermStatus.school_id == actor.school_id,
+                ClassTermStatus.class_id == klass.id,
+                ClassTermStatus.term_id == term.id,
+            )
+        )
+        is ClassTermState.APPROVED
+    )
+
+    sections = await narrative.class_sections(db, actor, klass, term.academic_session_id)
+    if approved:
+        current = {section.id for section in sections}
+        has_text = {id_ for id_, body in bodies.items() if (body or "").strip()}
+        written = [section for section in sections if section.id in has_text]
+        written += await all_of(
+            db,
+            select(NarrativeSection)
+            .where(
+                NarrativeSection.school_id == actor.school_id,
+                NarrativeSection.report_type == ReportType.PRIMARY,
+                NarrativeSection.id.in_(has_text - current),
+            )
+            .order_by(NarrativeSection.display_order, NarrativeSection.label),
+        )
+        # Stable: the class's own order survives among sections that share a
+        # display order (every subject passage sits at its block's start).
+        sections = sorted(
+            written, key=lambda s: (s.display_order, 0 if s.subject_id is not None else 1)
+        )
 
     grouped: list[tuple[str, str | None, list[tuple[str, str, str | None]]]] = []
     for section in sections:

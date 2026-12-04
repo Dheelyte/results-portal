@@ -179,8 +179,8 @@ export function NarrativeForm({
     [dirtyCount, onMoved, save],
   );
 
-  // Grouped as the card groups them: the seven curriculum areas under "Area
-  // of Curriculum", then B through J with no heading of their own (§1.4).
+  // Grouped as the card groups them: a passage per subject under "Area of
+  // Curriculum" (D130), then B through J with no heading of their own (§1.4).
   const groups = useMemo(() => {
     const passages = page.passages ?? [];
     const seen: Array<{ label: string | null; items: typeof passages }> = [];
@@ -282,7 +282,7 @@ export function NarrativeForm({
                     {passage.label}
                     {!passage.writable ? (
                       <span className="ml-2 text-xs font-normal text-[var(--muted)]">
-                        written by another teacher
+                        {writtenBy(passage)}
                       </span>
                     ) : null}
                   </label>
@@ -376,6 +376,14 @@ export function NarrativeForm({
   );
 }
 
+/** Who writes a section this teacher can only read (D15, D130). */
+function writtenBy(passage: { subject_id?: string | null; author_name?: string | null }): string {
+  if (!passage.subject_id) return "written by another teacher";
+  return passage.author_name
+    ? `written by ${passage.author_name}, the subject teacher`
+    : "no subject teacher assigned yet — the administrator assigns one on the class page";
+}
+
 /**
  * The phrase bank for one section (§4.6, §8.2).
  *
@@ -383,7 +391,7 @@ export function NarrativeForm({
  * phrases on a 3G connection would be paid for whether or not the teacher
  * uses them.
  */
-function PhraseBank({
+export function PhraseBank({
   api,
   scope,
   onPick,

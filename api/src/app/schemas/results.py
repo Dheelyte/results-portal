@@ -6,7 +6,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import ClassTermState, TermHalf
+from app.models import ClassTermState, ReportType, TermHalf
 from app.schemas.common import OrmModel, ScoreValue
 from app.services.marks import ALL_COLUMNS
 
@@ -167,6 +167,10 @@ class AssignmentRead(BaseModel):
     # A progress hint, not R10's completeness check.
     entered_count: dict[str, int] = Field(default_factory=dict)
     state: ClassTermState
+    # Early-years classes write no subject passage (D128, D130).
+    report_type: ReportType = ReportType.PRIMARY
+    # Pupils whose written passage for this subject is in, this term (D130).
+    narrative_written: int = 0
 
 
 class ClassSummary(BaseModel):

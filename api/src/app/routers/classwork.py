@@ -3,6 +3,8 @@
     GET  /classes/{id}/narrative?term_id=
     GET  /pupils/{id}/narrative?term_id=
     PUT  /pupils/{id}/narrative?term_id=
+    GET  /class-subjects/{id}/narrative?term_id=     (D130: one subject, every pupil)
+    PUT  /class-subjects/{id}/narrative?term_id=
     GET  /classes/{id}/attendance?term_id=
     PUT  /classes/{id}/attendance?term_id=
     GET  /classes/{id}/growth?term_id=
@@ -50,13 +52,16 @@ from app.schemas.classwork import (
     PupilEarlyYearsDetailsRead,
     PupilNarrativeRead,
     SectionHeadingRead,
+    SubjectNarrativeRead,
+    SubjectNarrativeSave,
+    SubjectPassageRead,
 )
 from app.services import early_years as early_years_service
 from app.services import narrative as narrative_service
 from app.services import reports as reports_service
 from app.services import wellbeing as wellbeing_service
 from app.services.early_years import DetailsInput
-from app.services.narrative import PassageInput
+from app.services.narrative import PassageInput, SubjectPassageInput
 from app.services.reports import CommentInput
 from app.services.wellbeing import AttendanceInput, GrowthInput
 
@@ -104,6 +109,7 @@ async def read_class_narrative(
                 group_label=section.group_label,
                 display_order=section.display_order,
                 writable=section.id in writable,
+                subject_id=section.subject_id,
             )
             for section in found.sections
         ],
@@ -145,6 +151,8 @@ def _pupil_narrative_read(found: narrative_service.PupilNarrative) -> PupilNarra
                 writable=passage.writable,
                 is_complete=passage.is_complete,
                 updated_at=passage.entry.updated_at if passage.entry else None,
+                subject_id=passage.section.subject_id,
+                author_name=passage.author_name,
             )
             for passage in found.passages
         ],
@@ -195,6 +203,74 @@ async def save_pupil_narrative(
         user_agent=context.user_agent,
     )
     return _pupil_narrative_read(found)
+
+
+def _subject_narrative_read(found: narrative_service.SubjectNarrative) -> SubjectNarrativeRead:
+    return SubjectNarrativeRead(
+        class_subject_id=found.class_subject.id,
+        class_id=found.klass.id,
+        class_name=found.klass.name,
+        subject_id=found.class_subject.subject_id,
+        term_id=found.term.id,
+        section_id=found.section.id,
+        code=found.section.code,
+        label=found.section.label,
+        rows=[
+            SubjectPassageRead(
+                **_identity(pupil),
+                body=found.entries[pupil.id].body if pupil.id in found.entries else None,
+                updated_at=(
+                    found.entries[pupil.id].updated_at if pupil.id in found.entries else None
+                ),
+            )
+            for pupil in found.pupils
+        ],
+        written=found.written,
+        roll_size=len(found.pupils),
+        writable=found.writable,
+        state=found.state,
+        editable=found.editable,
+    )
+
+
+@router.get("/class-subjects/{class_subject_id}/narrative", response_model=SubjectNarrativeRead)
+async def read_subject_narrative(
+    db: DbSession,
+    teacher: NarrativeWriter,
+    class_subject_id: uuid.UUID,
+    term_id: TermQuery,
+) -> SubjectNarrativeRead:
+    """One subject's written passage for every pupil of the class (D130)."""
+    return _subject_narrative_read(
+        await narrative_service.subject_narrative(
+            db, teacher, class_subject_id=class_subject_id, term_id=term_id
+        )
+    )
+
+
+@router.put("/class-subjects/{class_subject_id}/narrative", response_model=SubjectNarrativeRead)
+async def save_subject_narrative(
+    db: DbSession,
+    teacher: NarrativeWriter,
+    context: Context,
+    class_subject_id: uuid.UUID,
+    term_id: TermQuery,
+    payload: SubjectNarrativeSave,
+) -> SubjectNarrativeRead:
+    """Save the subject's passage for a set of pupils, all or none. Its teacher only."""
+    return _subject_narrative_read(
+        await narrative_service.save_subject_narrative(
+            db,
+            teacher,
+            class_subject_id=class_subject_id,
+            term_id=term_id,
+            rows=[
+                SubjectPassageInput(pupil_id=row.pupil_id, body=row.body) for row in payload.rows
+            ],
+            ip_address=context.ip_address,
+            user_agent=context.user_agent,
+        )
+    )
 
 
 # ---------------------------------------------------------------------------
