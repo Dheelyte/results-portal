@@ -10,9 +10,11 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -114,15 +116,32 @@ class TeachingAssignment(Base):
 
 
 class ClassTeacher(Base):
-    """The class teacher for one class in one session.
+    """A class teacher for one class in one session.
 
     Distinct from a subject teacher: §5.2 gives this person the narrative,
     attendance, growth, comments and the submission gate for their class.
+
+    A class has one **lead** a session and any number of **assistants**
+    (D131). Both write the narrative, attendance, growth, the comment and the
+    early-years header, and may propose pupils; only the lead submits the
+    class, and only the lead's name prints on the card.
     """
 
     __tablename__ = "class_teachers"
     __table_args__ = (
-        UniqueConstraint("class_id", "academic_session_id", name="uq_class_teachers_class_session"),
+        UniqueConstraint(
+            "class_id",
+            "academic_session_id",
+            "teacher_user_id",
+            name="uq_class_teachers_class_session_teacher",
+        ),
+        Index(
+            "uq_class_teachers_one_lead",
+            "class_id",
+            "academic_session_id",
+            unique=True,
+            postgresql_where=text("is_lead"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -132,6 +151,7 @@ class ClassTeacher(Base):
         ForeignKey("academic_sessions.id"), nullable=False
     )
     teacher_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    is_lead: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     def __repr__(self) -> str:
-        return f"<ClassTeacher class={self.class_id}>"
+        return f"<ClassTeacher class={self.class_id} lead={self.is_lead}>"

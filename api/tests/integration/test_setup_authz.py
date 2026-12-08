@@ -56,6 +56,10 @@ SETUP_ENDPOINTS: list[tuple[str, str, dict | None]] = [
     ("GET", f"/classes/{ANY_ID}/class-teacher", None),
     ("PUT", f"/class-subjects/{ANY_ID}/teacher", {"teacher_user_id": ANY_ID}),
     ("PUT", f"/classes/{ANY_ID}/class-teacher", {"teacher_user_id": ANY_ID}),
+    # D131: assistant class teachers.
+    ("GET", f"/classes/{ANY_ID}/class-teachers", None),
+    ("POST", f"/classes/{ANY_ID}/assistant-class-teachers", {"teacher_user_id": ANY_ID}),
+    ("DELETE", f"/classes/{ANY_ID}/assistant-class-teachers/{ANY_ID}", None),
     ("GET", "/pupils", None),
     (
         "POST",

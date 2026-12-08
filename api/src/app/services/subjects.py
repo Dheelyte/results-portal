@@ -432,13 +432,14 @@ async def get_class_teacher(
     *,
     academic_session_id: uuid.UUID | None = None,
 ) -> ClassTeacher | None:
-    """This session's class teacher for one class, or None if nobody is set yet."""
+    """This session's lead class teacher for one class, or None if nobody is set yet."""
     await academic.get_class(db, actor, class_id)
     session_id = await academic.resolve_session_id(db, actor, academic_session_id)
     return await db.scalar(
         scope.scoped_class_teachers(actor).where(
             ClassTeacher.class_id == class_id,
             ClassTeacher.academic_session_id == session_id,
+            ClassTeacher.is_lead.is_(True),
         )
     )
 
@@ -453,23 +454,36 @@ async def set_class_teacher(
     ip_address: str | None = None,
     user_agent: str | None = None,
 ) -> ClassTeacher:
-    """Set the class teacher for one class this session (§4.3).
+    """Set the lead class teacher for one class this session (§4.3, D131).
 
     Consequential beyond its size: §5.2 hands this person the narrative, the
     attendance and growth records, the class teacher's comment and the
-    submission gate for every pupil in the class.
+    submission gate for every pupil in the class. The previous lead is
+    replaced, not kept as an assistant; an assistant chosen as lead stops
+    being an assistant.
     """
     await academic.get_class(db, actor, class_id)
     session_id = await academic.resolve_session_id(db, actor, academic_session_id)
     teacher = await _teacher(db, actor, teacher_user_id)
 
-    record = await db.scalar(
-        scope.scoped_class_teachers(actor).where(
-            ClassTeacher.class_id == class_id,
-            ClassTeacher.academic_session_id == session_id,
+    rows = list(
+        await all_of(
+            db,
+            scope.scoped_class_teachers(actor).where(
+                ClassTeacher.class_id == class_id,
+                ClassTeacher.academic_session_id == session_id,
+            ),
         )
     )
+    record = next((row for row in rows if row.is_lead), None)
     before = None if record is None else {"teacher_user_id": str(record.teacher_user_id)}
+
+    as_assistant = next(
+        (row for row in rows if not row.is_lead and row.teacher_user_id == teacher.id), None
+    )
+    if as_assistant is not None:
+        await db.delete(as_assistant)
+        await db.flush()
 
     if record is None:
         record = ClassTeacher(
@@ -477,12 +491,13 @@ async def set_class_teacher(
             class_id=class_id,
             academic_session_id=session_id,
             teacher_user_id=teacher.id,
+            is_lead=True,
         )
         db.add(record)
     else:
         record.teacher_user_id = teacher.id
 
-    async with integrity_guard(db, "That class already has a class teacher this session."):
+    async with integrity_guard(db, "That class already has a lead class teacher this session."):
         await db.flush()
 
     await audit.record(
@@ -500,6 +515,141 @@ async def set_class_teacher(
     await db.commit()
     await db.refresh(record)
     return record
+
+
+async def list_class_teachers(
+    db: AsyncSession,
+    actor: User,
+    class_id: uuid.UUID,
+    *,
+    academic_session_id: uuid.UUID | None = None,
+) -> Sequence[ClassTeacher]:
+    """Every class teacher of one class this session: the lead first, then the
+    assistants by name (D131)."""
+    await academic.get_class(db, actor, class_id)
+    session_id = await academic.resolve_session_id(db, actor, academic_session_id)
+    return await all_of(
+        db,
+        scope.scoped_class_teachers(actor)
+        .join(User, User.id == ClassTeacher.teacher_user_id)
+        .where(
+            ClassTeacher.class_id == class_id,
+            ClassTeacher.academic_session_id == session_id,
+        )
+        .order_by(ClassTeacher.is_lead.desc(), User.full_name),
+    )
+
+
+async def add_assistant_class_teacher(
+    db: AsyncSession,
+    actor: User,
+    class_id: uuid.UUID,
+    *,
+    teacher_user_id: uuid.UUID,
+    academic_session_id: uuid.UUID | None = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> ClassTeacher:
+    """Add an assistant class teacher (D131).
+
+    An assistant does everything the lead does except submit the class, and
+    isn't printed on the card. A class needs its lead first: an assistant
+    with nobody to assist would leave the class with no one able to submit.
+    """
+    await academic.get_class(db, actor, class_id)
+    session_id = await academic.resolve_session_id(db, actor, academic_session_id)
+    teacher = await _teacher(db, actor, teacher_user_id)
+
+    rows = list(
+        await all_of(
+            db,
+            scope.scoped_class_teachers(actor).where(
+                ClassTeacher.class_id == class_id,
+                ClassTeacher.academic_session_id == session_id,
+            ),
+        )
+    )
+    if not any(row.is_lead for row in rows):
+        raise Invalid("Set the class's lead class teacher before adding an assistant.")
+    for row in rows:
+        if row.teacher_user_id == teacher.id:
+            raise Conflict(
+                f"{teacher.full_name} is already "
+                f"{'the lead' if row.is_lead else 'an assistant'} class teacher of this class."
+            )
+
+    record = ClassTeacher(
+        school_id=actor.school_id,
+        class_id=class_id,
+        academic_session_id=session_id,
+        teacher_user_id=teacher.id,
+        is_lead=False,
+    )
+    db.add(record)
+    async with integrity_guard(db, "That teacher is already a class teacher of this class."):
+        await db.flush()
+
+    await audit.record(
+        db,
+        school_id=actor.school_id,
+        actor_id=actor.id,
+        action=AuditAction.CLASS_ASSISTANT_ADDED,
+        entity_type="class",
+        entity_id=class_id,
+        before=None,
+        after={"teacher_user_id": str(teacher.id), "academic_session_id": str(session_id)},
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    await db.commit()
+    await db.refresh(record)
+    return record
+
+
+async def remove_assistant_class_teacher(
+    db: AsyncSession,
+    actor: User,
+    class_id: uuid.UUID,
+    *,
+    teacher_user_id: uuid.UUID,
+    academic_session_id: uuid.UUID | None = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> None:
+    """Remove an assistant class teacher (D131). What they wrote stays, under
+    their name; they just can't write any more. The lead is replaced, never
+    removed, so this refuses the lead."""
+    await academic.get_class(db, actor, class_id)
+    session_id = await academic.resolve_session_id(db, actor, academic_session_id)
+    record = await one_or_404(
+        db,
+        scope.scoped_class_teachers(actor).where(
+            ClassTeacher.class_id == class_id,
+            ClassTeacher.academic_session_id == session_id,
+            ClassTeacher.teacher_user_id == teacher_user_id,
+        ),
+        "class teacher",
+    )
+    if record.is_lead:
+        raise Invalid(
+            "That is the lead class teacher. Choose a different lead instead; a class always "
+            "keeps one."
+        )
+
+    await db.delete(record)
+    await audit.record(
+        db,
+        school_id=actor.school_id,
+        actor_id=actor.id,
+        action=AuditAction.CLASS_ASSISTANT_REMOVED,
+        entity_type="class",
+        entity_id=class_id,
+        before={"teacher_user_id": str(teacher_user_id), "academic_session_id": str(session_id)},
+        after=None,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    await db.commit()
 
 
 async def count_class_subjects(db: AsyncSession, actor: User, *, academic_session_id: uuid.UUID):

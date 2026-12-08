@@ -244,7 +244,7 @@ export function ClassProgress({
 
             {!data.may_submit ? (
               <p className="text-sm text-[var(--muted)]">
-                Only the class teacher submits a class. You can see what is outstanding, and
+                Only the lead class teacher submits a class. You can see what is outstanding, and
                 anything of yours below is worth clearing either way.
               </p>
             ) : null}

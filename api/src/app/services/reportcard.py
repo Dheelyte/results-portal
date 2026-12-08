@@ -692,17 +692,21 @@ async def build_early_years(
 async def _teachers(
     db: AsyncSession, actor: User, *, class_id: uuid.UUID, academic_session_id: uuid.UUID
 ) -> str:
-    """ "Teacher(s)": the class teacher, then anyone who writes a section.
+    """ "Teacher(s)": the lead class teacher, then anyone else who writes a section.
+
+    An assistant class teacher is never printed, even when a section is
+    assigned to them (D131).
 
     Read by school rather than through `scoped_users`, which shows a parent
     only themselves. Reaching here means the report may be read, and the
     names of a child's teachers are part of it — the same gate as D88.
     """
-    class_teacher = select(ClassTeacher.teacher_user_id).where(
+    class_teachers = select(ClassTeacher.teacher_user_id).where(
         ClassTeacher.school_id == actor.school_id,
         ClassTeacher.class_id == class_id,
         ClassTeacher.academic_session_id == academic_session_id,
     )
+    class_teacher = class_teachers.where(ClassTeacher.is_lead.is_(True))
     writers = (
         select(NarrativeSectionAssignment.teacher_user_id)
         .join(NarrativeSection, NarrativeSection.id == NarrativeSectionAssignment.section_id)
@@ -718,7 +722,7 @@ async def _teachers(
     others = await all_of(
         db,
         select(User.full_name)
-        .where(User.id.in_(writers), User.id.notin_(class_teacher))
+        .where(User.id.in_(writers), User.id.notin_(class_teachers))
         .order_by(User.full_name),
     )
     return ", ".join([*first, *others])

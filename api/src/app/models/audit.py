@@ -55,6 +55,8 @@ class AuditAction(str):
     CLASS_SUBJECTS_SET = "class_subjects.set"
     CLASS_SUBJECT_TEACHER_SET = "class_subject.teacher_set"
     CLASS_TEACHER_SET = "class.class_teacher_set"
+    CLASS_ASSISTANT_ADDED = "class.assistant_class_teacher_added"
+    CLASS_ASSISTANT_REMOVED = "class.assistant_class_teacher_removed"
     PUPIL_CREATED = "pupil.created"
     GUARDIAN_CHILDREN_SET = "guardian.children_set"
     GRADING_SCALE_CREATED = "grading_scale.created"

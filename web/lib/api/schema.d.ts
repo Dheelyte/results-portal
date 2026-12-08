@@ -345,6 +345,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/classes/{class_id}/assistant-class-teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an assistant class teacher
+         * @description D131: an assistant does all the lead's work except submitting the class,
+         *     and isn't printed on the card. The class must have a lead first.
+         */
+        post: operations["add_assistant_class_teacher_api_v1_classes__class_id__assistant_class_teachers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/classes/{class_id}/assistant-class-teachers/{teacher_user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an assistant class teacher
+         * @description What they wrote stays. The lead can't be removed, only replaced.
+         */
+        delete: operations["remove_assistant_class_teacher_api_v1_classes__class_id__assistant_class_teachers__teacher_user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/classes/{class_id}/attendance": {
         parameters: {
             query?: never;
@@ -374,12 +415,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A class's class teacher
-         * @description This session's class teacher, or null when nobody has been assigned.
+         * A class's lead class teacher
+         * @description This session's lead class teacher, or null when nobody has been assigned.
          */
         get: operations["get_class_teacher_api_v1_classes__class_id__class_teacher_get"];
         /**
-         * Assign a class teacher
+         * Assign the lead class teacher
          * @description The most consequential assignment in setup.
          *
          *     §5.2 hands this person the narrative sections, attendance, growth, the
@@ -387,6 +428,26 @@ export interface paths {
          *     class.
          */
         put: operations["set_class_teacher_api_v1_classes__class_id__class_teacher_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/classes/{class_id}/class-teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class's lead and assistant class teachers
+         * @description The lead first, then the assistants by name (D131).
+         */
+        get: operations["list_class_teachers_api_v1_classes__class_id__class_teachers_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2628,6 +2689,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Lead */
+            is_lead: boolean;
             /**
              * Teacher User Id
              * Format: uuid
@@ -5285,6 +5348,73 @@ export interface operations {
             };
         };
     };
+    add_assistant_class_teacher_api_v1_classes__class_id__assistant_class_teachers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassTeacherSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassTeacherRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_assistant_class_teacher_api_v1_classes__class_id__assistant_class_teachers__teacher_user_id__delete: {
+        parameters: {
+            query?: {
+                academic_session_id?: string | null;
+            };
+            header?: never;
+            path: {
+                class_id: string;
+                teacher_user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_attendance_api_v1_classes__class_id__attendance_get: {
         parameters: {
             query: {
@@ -5412,6 +5542,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClassTeacherRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_class_teachers_api_v1_classes__class_id__class_teachers_get: {
+        parameters: {
+            query?: {
+                academic_session_id?: string | null;
+            };
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassTeacherRead"][];
                 };
             };
             /** @description Validation Error */

@@ -3120,3 +3120,33 @@ area's code is free again, so the Mathematics passage becomes
 `A.mathematics`. The downgrade removes the subject passages and anything
 written in them, but can't bring the deleted areas back: restore from the
 backup for that.
+
+## D131 — A lead class teacher and assistant class teachers
+
+**Decision.** At the school's request, a class may have more than one class
+teacher a session: exactly one **lead** and any number of **assistants**.
+
+- **What an assistant does**: everything the lead does — writes the
+  narrative sections nobody else is assigned (primary and early years),
+  records attendance and height & weight, writes the class teacher's comment
+  and the early-years Dominance & Years lines, and proposes pupils —
+  **except submit the class**. `policy.can_submit_class` asks for the lead;
+  every other class-teacher check accepts either.
+- **The card prints only the lead.** On the early-years form's
+  "Teacher(s)" line, an assistant is left out even when a section is assigned
+  to them; other assigned writers still print, as in D128.
+- **Admin**: the class page sets the lead (the existing
+  `PUT /classes/{id}/class-teacher`, which now means the lead) and adds or
+  removes assistants (`GET /classes/{id}/class-teachers`,
+  `POST /classes/{id}/assistant-class-teachers`,
+  `DELETE /classes/{id}/assistant-class-teachers/{teacher_id}`). An
+  assistant needs a lead first; the lead is replaced, never removed; an
+  assistant chosen as lead stops being an assistant, and the old lead is
+  dropped rather than demoted. Removing an assistant keeps what they wrote.
+- The setup checklist's "Every class has a class teacher" now asks for a
+  lead.
+
+Migration 0011 adds `class_teachers.is_lead` (every existing row is a
+lead), replaces the one-per-class-per-session constraint with one row per
+teacher, and adds a partial unique index allowing one lead per class per
+session. Its downgrade deletes the assistants.

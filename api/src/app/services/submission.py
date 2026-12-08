@@ -588,7 +588,7 @@ async def submit(
 
     Three refusals, each a different status on purpose:
 
-    - **403** the caller is not the class teacher of this class (§5.2).
+    - **403** the caller is not the lead class teacher of this class (§5.2, D131).
     - **409** the class is already submitted or approved (R14).
     - **422** something is still outstanding, with the list.
     """
@@ -596,8 +596,8 @@ async def submit(
 
     if not progress.may_submit:
         raise NotPermitted(
-            "Only the class teacher submits a class for review. "
-            "If you should be the class teacher, an administrator sets that."
+            "Only the lead class teacher submits a class for review. "
+            "If you should be, an administrator sets that on the class's page."
         )
 
     if not progress.ready:

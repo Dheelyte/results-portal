@@ -204,24 +204,25 @@ async def is_class_teacher_of(
     user: User,
     class_id: uuid.UUID,
     academic_session_id: uuid.UUID | None = None,
+    *,
+    lead_only: bool = False,
 ) -> bool:
+    """A class teacher of this class this session: the lead or an assistant
+    (D131), or only the lead with `lead_only`."""
     session_id = (
         academic_session_id
         if academic_session_id is not None
         else scope.current_session_id(user.school_id)
     )
-    return bool(
-        await db.scalar(
-            select(
-                exists().where(
-                    ClassTeacher.class_id == class_id,
-                    ClassTeacher.teacher_user_id == user.id,
-                    ClassTeacher.school_id == user.school_id,
-                    ClassTeacher.academic_session_id == session_id,
-                )
-            )
-        )
-    )
+    conditions = [
+        ClassTeacher.class_id == class_id,
+        ClassTeacher.teacher_user_id == user.id,
+        ClassTeacher.school_id == user.school_id,
+        ClassTeacher.academic_session_id == session_id,
+    ]
+    if lead_only:
+        conditions.append(ClassTeacher.is_lead.is_(True))
+    return bool(await db.scalar(select(exists().where(*conditions))))
 
 
 async def can_write_narrative(
@@ -273,6 +274,7 @@ async def can_write_narrative(
     if assignee is not None:
         return assignee == user.id
 
+    # Any of the class's class teachers, lead or assistant (D131).
     return await is_class_teacher_of(db, user, class_id, academic_session_id)
 
 
@@ -298,11 +300,12 @@ async def can_submit_class(
     class_id: uuid.UUID,
     academic_session_id: uuid.UUID | None = None,
 ) -> bool:
-    """§5.2: own class. R10's completeness gate is a separate question — this
-    answers only who is allowed to press the button."""
+    """§5.2: own class, and only its lead class teacher (D131) — an assistant
+    does the work but doesn't send the class. R10's completeness gate is a
+    separate question — this answers only who is allowed to press the button."""
     if not can(user, Action.SUBMIT_CLASS):
         return False
-    return await is_class_teacher_of(db, user, class_id, academic_session_id)
+    return await is_class_teacher_of(db, user, class_id, academic_session_id, lead_only=True)
 
 
 async def teaches_in_class(

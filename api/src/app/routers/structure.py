@@ -266,7 +266,7 @@ async def set_class_subject_teacher(
 @router.get(
     "/classes/{class_id}/class-teacher",
     response_model=ClassTeacherRead | None,
-    summary="A class's class teacher",
+    summary="A class's lead class teacher",
 )
 async def get_class_teacher(
     class_id: uuid.UUID,
@@ -274,7 +274,7 @@ async def get_class_teacher(
     admin: UserAdmin,
     academic_session_id: uuid.UUID | None = None,
 ) -> ClassTeacherRead | None:
-    """This session's class teacher, or null when nobody has been assigned."""
+    """This session's lead class teacher, or null when nobody has been assigned."""
     record = await subjects_service.get_class_teacher(
         db, admin, class_id, academic_session_id=academic_session_id
     )
@@ -284,7 +284,7 @@ async def get_class_teacher(
 @router.put(
     "/classes/{class_id}/class-teacher",
     response_model=ClassTeacherRead,
-    summary="Assign a class teacher",
+    summary="Assign the lead class teacher",
 )
 async def set_class_teacher(
     class_id: uuid.UUID,
@@ -309,6 +309,76 @@ async def set_class_teacher(
         user_agent=context.user_agent,
     )
     return ClassTeacherRead.model_validate(record)
+
+
+@router.get(
+    "/classes/{class_id}/class-teachers",
+    response_model=list[ClassTeacherRead],
+    summary="A class's lead and assistant class teachers",
+)
+async def list_class_teachers(
+    class_id: uuid.UUID,
+    db: DbSession,
+    admin: UserAdmin,
+    academic_session_id: uuid.UUID | None = None,
+) -> list[ClassTeacherRead]:
+    """The lead first, then the assistants by name (D131)."""
+    records = await subjects_service.list_class_teachers(
+        db, admin, class_id, academic_session_id=academic_session_id
+    )
+    return [ClassTeacherRead.model_validate(record) for record in records]
+
+
+@router.post(
+    "/classes/{class_id}/assistant-class-teachers",
+    response_model=ClassTeacherRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add an assistant class teacher",
+)
+async def add_assistant_class_teacher(
+    class_id: uuid.UUID,
+    payload: ClassTeacherSave,
+    db: DbSession,
+    admin: UserAdmin,
+    context: Context,
+) -> ClassTeacherRead:
+    """D131: an assistant does all the lead's work except submitting the class,
+    and isn't printed on the card. The class must have a lead first."""
+    record = await subjects_service.add_assistant_class_teacher(
+        db,
+        admin,
+        class_id,
+        teacher_user_id=payload.teacher_user_id,
+        academic_session_id=payload.academic_session_id,
+        ip_address=context.ip_address,
+        user_agent=context.user_agent,
+    )
+    return ClassTeacherRead.model_validate(record)
+
+
+@router.delete(
+    "/classes/{class_id}/assistant-class-teachers/{teacher_user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove an assistant class teacher",
+)
+async def remove_assistant_class_teacher(
+    class_id: uuid.UUID,
+    teacher_user_id: uuid.UUID,
+    db: DbSession,
+    admin: UserAdmin,
+    context: Context,
+    academic_session_id: uuid.UUID | None = None,
+) -> None:
+    """What they wrote stays. The lead can't be removed, only replaced."""
+    await subjects_service.remove_assistant_class_teacher(
+        db,
+        admin,
+        class_id,
+        teacher_user_id=teacher_user_id,
+        academic_session_id=academic_session_id,
+        ip_address=context.ip_address,
+        user_agent=context.user_agent,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -365,7 +365,8 @@ async def _class_teachers(db: AsyncSession, actor: User, session_id: uuid.UUID) 
         for record in await all_of(
             db,
             scope.scoped_class_teachers(actor).where(
-                ClassTeacher.academic_session_id == session_id
+                ClassTeacher.academic_session_id == session_id,
+                ClassTeacher.is_lead.is_(True),
             ),
         )
     }

@@ -95,3 +95,5 @@ class ClassTeacherRead(OrmModel):
     class_id: uuid.UUID
     academic_session_id: uuid.UUID
     teacher_user_id: uuid.UUID
+    # D131: the one lead submits and prints on the card; assistants don't.
+    is_lead: bool

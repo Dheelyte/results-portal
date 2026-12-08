@@ -5,8 +5,9 @@
  *
  * The two assignments made here decide who can do what for the rest of the
  * term. Only the assigned subject teacher may enter scores for a
- * class-subject; the class teacher owns the narrative, attendance, growth,
- * the class teacher's comment and the submission gate. Being class teacher of
+ * class-subject; the class teachers (a lead and any assistants, D131) own the
+ * narrative, attendance, growth and the class teacher's comment, and the
+ * lead alone the submission gate. Being class teacher of
  * a class does not grant score entry for its subjects, which is why they are
  * set separately.
  *
@@ -67,17 +68,21 @@ export default function ClassDetailPage() {
           a.full_name.localeCompare(b.full_name),
       ),
   };
-  const classTeacher = useResource(() => api!.classTeacher(classId), [api, classId], {
+  // The lead first, then any assistants (D131).
+  const classTeachers = useResource(() => api!.classTeachers(classId), [api, classId], {
     enabled: Boolean(api),
   });
+  const lead = (classTeachers.data ?? []).find((row) => row.is_lead) ?? null;
+  const assistants = (classTeachers.data ?? []).filter((row) => !row.is_lead);
 
   const action = useAction(() => {
     offerings.reload();
     assignments.reload();
-    classTeacher.reload();
+    classTeachers.reload();
   });
 
   const [chosen, setChosen] = useState<Set<string> | null>(null);
+  const [assistantChoice, setAssistantChoice] = useState("");
 
   const schoolClass = (classes.data ?? []).find((item) => item.id === classId) ?? null;
   const activeTeachers = (teachers.data ?? []).filter((teacher) => teacher.is_active);
@@ -167,33 +172,118 @@ export default function ClassDetailPage() {
       </div>
 
       <Panel
-        title="Class teacher"
+        title="Class teachers"
         icon={UserCog}
-        description="Writes the narrative sections, records attendance and growth, writes the class teacher's comment, and submits the class for review."
+        description="The lead and any assistants write the narrative sections, record attendance and growth, and write the class teacher's comment. Only the lead submits the class for review, and only the lead's name prints on the card."
       >
-        {teachers.loading || classTeacher.loading ? (
-          <SkeletonTable rows={1} columns={2} label="Loading the teachers…" />
+        {teachers.loading || classTeachers.loading ? (
+          <SkeletonTable rows={2} columns={2} label="Loading the teachers…" />
         ) : (
-          <div className="max-w-sm">
-            {classTeacher.error ? <Notice>{classTeacher.error}</Notice> : null}
-            <Field label="Teacher">
-              <Select
-                value={classTeacher.data?.teacher_user_id ?? ""}
-                disabled={action.busy}
-                onChange={(event) => {
-                  const teacherId = event.target.value;
-                  if (!teacherId) return;
-                  void action.run(
-                    () => api.setClassTeacher(classId, teacherId),
-                    "Class teacher set.",
-                  );
-                }}
-              >
-                {/* Only until someone is set: a class teacher is replaced, never cleared. */}
-                {classTeacher.data ? null : <option value="">Choose a teacher…</option>}
-                {teacherOptions(classTeacher.data?.teacher_user_id)}
-              </Select>
-            </Field>
+          <div className="flex max-w-xl flex-col gap-4">
+            {classTeachers.error ? <Notice>{classTeachers.error}</Notice> : null}
+            <div className="max-w-sm">
+              <Field label="Lead class teacher">
+                <Select
+                  value={lead?.teacher_user_id ?? ""}
+                  disabled={action.busy}
+                  onChange={(event) => {
+                    const teacherId = event.target.value;
+                    if (!teacherId) return;
+                    void action.run(
+                      () => api.setClassTeacher(classId, teacherId),
+                      "Lead class teacher set.",
+                    );
+                  }}
+                >
+                  {/* Only until someone is set: a lead is replaced, never cleared. */}
+                  {lead ? null : <option value="">Choose a teacher…</option>}
+                  {teacherOptions(lead?.teacher_user_id)}
+                </Select>
+              </Field>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium">Assistant class teachers</p>
+              {assistants.length === 0 ? (
+                <p className="text-sm text-[var(--muted)]">None.</p>
+              ) : (
+                <ul className="flex flex-col gap-1.5">
+                  {assistants.map((row) => {
+                    const person = (teachers.data ?? []).find(
+                      (teacher) => teacher.id === row.teacher_user_id,
+                    );
+                    const name = person?.full_name ?? "Unknown account";
+                    return (
+                      <li
+                        key={row.id}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+                      >
+                        <span>
+                          {name}
+                          {person && !person.is_active ? " (deactivated)" : ""}
+                        </span>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={action.busy}
+                          onClick={() =>
+                            void action.run(
+                              () => api.removeAssistantClassTeacher(classId, row.teacher_user_id),
+                              `${name} is no longer an assistant class teacher.`,
+                            )
+                          }
+                        >
+                          Remove
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {lead ? (
+                <div className="flex max-w-sm items-end gap-2">
+                  <Field label="Add an assistant">
+                    <Select
+                      value={assistantChoice}
+                      disabled={action.busy}
+                      onChange={(event) => setAssistantChoice(event.target.value)}
+                    >
+                      <option value="">Choose a teacher…</option>
+                      {activeTeachers
+                        .filter(
+                          (teacher) =>
+                            !(classTeachers.data ?? []).some(
+                              (row) => row.teacher_user_id === teacher.id,
+                            ),
+                        )
+                        .map((teacher) => (
+                          <option key={teacher.id} value={teacher.id}>
+                            {teacher.full_name}
+                            {teacher.role === "teacher" ? "" : ` (${ROLE_LABELS[teacher.role]})`}
+                          </option>
+                        ))}
+                    </Select>
+                  </Field>
+                  <Button
+                    disabled={action.busy || !assistantChoice}
+                    onClick={() => {
+                      const teacherId = assistantChoice;
+                      setAssistantChoice("");
+                      void action.run(
+                        () => api.addAssistantClassTeacher(classId, teacherId),
+                        "Assistant class teacher added.",
+                      );
+                    }}
+                  >
+                    Add
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm text-[var(--muted)]">
+                  Choose the lead first; then assistants can be added.
+                </p>
+              )}
+            </div>
           </div>
         )}
       </Panel>

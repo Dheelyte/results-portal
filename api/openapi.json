@@ -2040,6 +2040,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_lead": {
+            "title": "Is Lead",
+            "type": "boolean"
+          },
           "teacher_user_id": {
             "format": "uuid",
             "title": "Teacher User Id",
@@ -2050,7 +2054,8 @@
           "id",
           "class_id",
           "academic_session_id",
-          "teacher_user_id"
+          "teacher_user_id",
+          "is_lead"
         ],
         "title": "ClassTeacherRead",
         "type": "object"
@@ -8682,6 +8687,134 @@
         ]
       }
     },
+    "/api/v1/classes/{class_id}/assistant-class-teachers": {
+      "post": {
+        "description": "D131: an assistant does all the lead's work except submitting the class,\nand isn't printed on the card. The class must have a lead first.",
+        "operationId": "add_assistant_class_teacher_api_v1_classes__class_id__assistant_class_teachers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassTeacherSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassTeacherRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add an assistant class teacher",
+        "tags": [
+          "admin: classes and subjects"
+        ]
+      }
+    },
+    "/api/v1/classes/{class_id}/assistant-class-teachers/{teacher_user_id}": {
+      "delete": {
+        "description": "What they wrote stays. The lead can't be removed, only replaced.",
+        "operationId": "remove_assistant_class_teacher_api_v1_classes__class_id__assistant_class_teachers__teacher_user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "teacher_user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Teacher User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academic_session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove an assistant class teacher",
+        "tags": [
+          "admin: classes and subjects"
+        ]
+      }
+    },
     "/api/v1/classes/{class_id}/attendance": {
       "get": {
         "operationId": "read_attendance_api_v1_classes__class_id__attendance_get",
@@ -8813,7 +8946,7 @@
     },
     "/api/v1/classes/{class_id}/class-teacher": {
       "get": {
-        "description": "This session's class teacher, or null when nobody has been assigned.",
+        "description": "This session's lead class teacher, or null when nobody has been assigned.",
         "operationId": "get_class_teacher_api_v1_classes__class_id__class_teacher_get",
         "parameters": [
           {
@@ -8879,7 +9012,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "A class's class teacher",
+        "summary": "A class's lead class teacher",
         "tags": [
           "admin: classes and subjects"
         ]
@@ -8936,7 +9069,77 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Assign a class teacher",
+        "summary": "Assign the lead class teacher",
+        "tags": [
+          "admin: classes and subjects"
+        ]
+      }
+    },
+    "/api/v1/classes/{class_id}/class-teachers": {
+      "get": {
+        "description": "The lead first, then the assistants by name (D131).",
+        "operationId": "list_class_teachers_api_v1_classes__class_id__class_teachers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academic_session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClassTeacherRead"
+                  },
+                  "title": "Response List Class Teachers Api V1 Classes  Class Id  Class Teachers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A class's lead and assistant class teachers",
         "tags": [
           "admin: classes and subjects"
         ]

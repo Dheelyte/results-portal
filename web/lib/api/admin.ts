@@ -164,6 +164,15 @@ export function adminApi(token: string) {
       send<Schemas["ClassTeacherRead"]>("PUT", `/classes/${classId}/class-teacher`, {
         teacher_user_id: teacherUserId,
       }),
+    /** The lead first, then the assistants (D131). */
+    classTeachers: (classId: string) =>
+      get<Schemas["ClassTeacherRead"][]>(`/classes/${classId}/class-teachers`),
+    addAssistantClassTeacher: (classId: string, teacherUserId: string) =>
+      send<Schemas["ClassTeacherRead"]>("POST", `/classes/${classId}/assistant-class-teachers`, {
+        teacher_user_id: teacherUserId,
+      }),
+    removeAssistantClassTeacher: (classId: string, teacherUserId: string) =>
+      remove(`/classes/${classId}/assistant-class-teachers/${teacherUserId}`),
 
     /* --- People ------------------------------------------------------- */
     pupils: (query: {
