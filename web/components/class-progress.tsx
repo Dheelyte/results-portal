@@ -221,6 +221,9 @@ export function ClassProgress({
                       ) : null}
                     </>
                   )}
+                  {pupil.has_sex === false ? (
+                    <Badge tone="warn">sex not recorded</Badge>
+                  ) : null}
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-[var(--muted)]" />
                 </span>
               </Link>

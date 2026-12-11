@@ -3150,3 +3150,28 @@ Migration 0011 adds `class_teachers.is_lead` (every existing row is a
 lead), replaces the one-per-class-per-session constraint with one row per
 teacher, and adds a partial unique index allowing one lead per class per
 session. Its downgrade deletes the assistants.
+
+## D132 — Phrases filled in from the pupil's record; sex required to submit
+
+**Decision.** At the school's request:
+
+- **The phrase bank's placeholders are filled for the pupil** when a teacher
+  opens the phrases: `{name}` becomes the first name, and `{he}`, `{his}`,
+  `{him}` (and their capitalised forms) become he/his/him or she/her/her
+  from `pupils.sex`. Any other placeholder (`{topic}`, `{grade}`, …) is left
+  for the teacher. Done on the server (`narrative.fill_phrase`, through
+  `GET /phrases?pupil_id=`), so every picker — a pupil's narrative, a
+  subject's passages and the class teacher's comment — fills the same way.
+  Phrases are stored with their placeholders; the admin's phrase bank shows
+  them raw.
+- **A class can't be submitted while any pupil's sex isn't recorded.** It is
+  an outstanding item on the progress page ("sex not recorded"), for primary
+  and early-years classes alike, whether or not a phrase was used. An
+  administrator sets it on the pupil's record; a teacher proposing a pupil
+  can set it too.
+
+No schema change: `pupils.sex` already existed, optional.
+
+The school's own list is in `seed/phrase_bank.txt`, loaded by
+`python -m app.import_phrases` (`--dry-run` first). It maps each heading to
+a card section by label; the mapping is `import_phrases.PLACES`.

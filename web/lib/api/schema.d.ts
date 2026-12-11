@@ -1221,7 +1221,8 @@ export interface paths {
          *     A separate path from the admin's `GET /comment-bank` rather than a widened
          *     gate on it: this one returns only the active entries, takes no part in
          *     managing them, and is the one §8.2's phrase-bank button calls
-         *     (docs/DECISIONS.md D55).
+         *     (docs/DECISIONS.md D55). With `pupil_id`, each phrase comes back ready to
+         *     use for that pupil.
          */
         get: operations["read_phrases_api_v1_phrases_get"];
         put?: never;
@@ -3930,6 +3931,11 @@ export interface components {
             has_details: boolean;
             /** Has Growth */
             has_growth: boolean;
+            /**
+             * Has Sex
+             * @default true
+             */
+            has_sex: boolean;
             /** Is Complete */
             is_complete: boolean;
             /** Missing Sections */
@@ -7066,6 +7072,8 @@ export interface operations {
             query?: {
                 /** @description A narrative section code, or 'class_teacher' | 'head_teacher'. */
                 scope?: string | null;
+                /** @description Fill {name} and the pronouns in for this pupil (D132). 404 for a pupil outside the caller's scope. */
+                pupil_id?: string | null;
             };
             header?: never;
             path?: never;

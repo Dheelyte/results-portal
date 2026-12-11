@@ -337,6 +337,7 @@ export function NarrativeForm({
                   <PhraseBank
                     api={api}
                     scope={passage.code}
+                    pupilId={pupilId}
                     onPick={(phrase) =>
                       change(
                         passage.section_id,
@@ -394,10 +395,13 @@ function writtenBy(passage: { subject_id?: string | null; author_name?: string |
 export function PhraseBank({
   api,
   scope,
+  pupilId,
   onPick,
 }: {
   api: TeacherApi;
   scope: string;
+  /** The pupil the phrase is for: the server fills {name} and he/she in (D132). */
+  pupilId: string;
   onPick: (phrase: string) => void;
 }) {
   const [phrases, setPhrases] = useState<Phrase[] | null>(null);
@@ -406,7 +410,7 @@ export function PhraseBank({
   useEffect(() => {
     const controller = new AbortController();
     api
-      .phrases(scope, controller.signal)
+      .phrases(scope, controller.signal, pupilId)
       .then((found) => !controller.signal.aborted && setPhrases(found))
       .catch((caught) => {
         if (!controller.signal.aborted) {
@@ -414,7 +418,7 @@ export function PhraseBank({
         }
       });
     return () => controller.abort();
-  }, [api, scope]);
+  }, [api, scope, pupilId]);
 
   if (error) {
     return <p className="text-xs text-[var(--danger)]">{error}</p>;

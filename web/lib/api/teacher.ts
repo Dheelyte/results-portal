@@ -104,8 +104,9 @@ export function teacherApi(token: string) {
       }),
 
     /** The phrase bank, active entries only, optionally for one section. */
-    phrases: (scope?: string, signal?: AbortSignal) =>
-      request<Phrase[]>("/phrases", { token, signal, query: { scope } }),
+    /** With a pupil, {name} and the pronouns come back filled in (D132). */
+    phrases: (scope?: string, signal?: AbortSignal, pupilId?: string) =>
+      request<Phrase[]>("/phrases", { token, signal, query: { scope, pupil_id: pupilId } }),
 
     /* --- Attendance, growth and the comment (§4.7, §1.6) ------------- */
 

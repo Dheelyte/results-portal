@@ -407,6 +407,7 @@ async def world(session: AsyncSession, school, password_hash: str):
             admission_number=f"SSHMS/2026/{index + 1:03d}",
             first_name=name,
             last_name="Okafor",
+            sex="F" if index % 2 == 0 else "M",
         )
         session.add(pupil)
         await session.flush()

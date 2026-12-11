@@ -178,6 +178,7 @@ async def ready_class(session: AsyncSession, school, password_hash: str):
             admission_number=f"SSHMS/2026/{index:03d}",
             first_name="Pupil",
             last_name=surname,
+            sex="F",
         )
         session.add(pupil)
         await session.flush()

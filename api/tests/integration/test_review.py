@@ -216,6 +216,7 @@ async def submitted_class(session: AsyncSession, school, password_hash: str, req
             admission_number=f"SSHMS/2026/{index:03d}",
             first_name=name,
             last_name="Okafor",
+            sex="F",
             house_id=house.id,
         )
         session.add(pupil)

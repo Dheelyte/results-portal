@@ -1,0 +1,593 @@
+SCHOOL REPORT COMMENT BANK
+Placeholders: {name}; {he} {He} {his} {His} {him} = student's pronouns; {grade} {subject} {topic} etc. = fill in.
+Tone tags: [+] positive  [~] developing  [!] concern  [i] notice to parents
+
+
+=== LANGUAGE ARTS ===
+
+-- Reading --
+[+] {name} reads fluently and with good expression. {He} understands what {he} reads and enjoys sharing ideas about books in class discussions.
+[+] {name} has a strong grasp of letter sounds and uses them confidently to work out new words.
+[+] {name} recognises sight words quickly and is beginning to read short passages on {his} own.
+[+] {name}'s reading has grown steadily this term. {He} now chooses books independently and reads for enjoyment.
+[~] {name} is still learning some letter sounds. Practising a few sounds each evening at home will help {him} become a more confident reader.
+[~] {name} can read the words on the page but sometimes misses the meaning. Asking {him} a few questions about what {he} has read will strengthen {his} comprehension.
+[~] {name} reads slowly and can lose interest. Short, high-interest books at home could help build {his} reading speed and enjoyment.
+[~] {name} often stops at unfamiliar words. Encouraging {him} to use the rest of the sentence as a clue will help {him} keep going.
+[~] {name} is working on predicting outcomes and drawing conclusions from a text. Talking about what might happen next while reading together will support this skill.
+[!] {name} is finding reading challenging at this stage. I would welcome a chance to meet and agree on a plan to support {him} at school and at home.
+
+-- Writing --
+[+] {name} takes pride in {his} written work and has produced some excellent pieces this term.
+[+] {name} writes with a rich vocabulary and spells most words correctly.
+[+] {name} organises {his} writing well, with a clear beginning, middle and end.
+[+] {name} has a lively imagination and writes stories that are a pleasure to read.
+[~] {name} has good ideas but finds it hard to put them on paper. Regular journal writing at home would help {him} build fluency.
+[~] {name} is learning to write in complete sentences. Gentle reminders to check each sentence will help.
+[~] {name} uses few describing words in {his} writing. Talking together about how authors describe people and places could enrich {his} work.
+[~] {name} needs to proofread {his} work before handing it in. Reading it aloud is a simple way to catch mistakes.
+[~] {name} is working on using verb tenses correctly. Extra practice at home will help {him} gain confidence.
+[~] {name} often makes punctuation and capitalisation errors, mostly through haste. Slowing down and checking {his} work will make a big difference.
+[~] {name} finds planning, drafting and revising difficult. We are practising the writing process step by step in class.
+
+-- Oral Communication --
+[+] {name} speaks clearly and confidently in front of the class.
+[+] {name} reads aloud with good fluency and expression.
+[~] {name} finds it hard to express {his} thoughts aloud. Asking {him} to tell you about {his} day each evening will build {his} confidence.
+[~] {name} is shy when speaking to a group. Practising presentations at home in front of family will help.
+[~] {name} needs to work on pronouncing some words clearly. We will keep practising in class.
+
+-- Spelling --
+[+] {name} does very well in {his} weekly spelling tests. Please encourage {him} to keep it up.
+[+] {name} applies spelling rules accurately in {his} everyday writing.
+[~] {name} would benefit from a short spelling review each evening.
+[~] {name} is still learning spelling rules such as forming plurals. A few minutes of practice at home will help.
+[~] {name} spells well in tests but makes errors in {his} everyday writing. A personal word list may help.
+
+-- Penmanship --
+[+] {name} has neat, well-formed handwriting. {His} work is a pleasure to read.
+[~] {name}'s handwriting needs more care. Copying a short passage a few times a week would help.
+[~] {name} is still learning to form some letters correctly. Tracing and copying exercises at home will support this.
+
+-- Other Skills --
+[+] {name} loves reading, writing and sharing ideas. {His} effort and participation have been excellent.
+[~] {name} is finding parts of speech tricky. We will keep revising them, and extra worksheets will be sent home.
+[~] {name} needs more practice with dictionary and alphabetical-order skills. Looking up a few new words each week would help.
+[~] {name} would benefit from widening {his} vocabulary. Learning one new word a day and using it in conversation is a fun way to do this.
+
+
+=== MATHEMATICS ===
+
+-- Succeeding or Improving --
+[+] {name} is making good progress in mathematics and is working at grade level.
+[+] {name} grasps new maths concepts quickly and knows {his} number facts well.
+[+] Mathematics is one of {name}'s strongest subjects.
+[+] {name}'s success in maths this term has given {his} confidence a real boost.
+[+] {name} has improved a great deal in maths. The extra practice at home is clearly paying off.
+[+] {name} understands basic number concepts and is ready to move on to more advanced work.
+[+] {name} can tell the time and count money accurately.
+[~] {name} is making steady progress with division and should master it with continued practice.
+
+-- Needs Practice --
+[~] {name} finds new maths concepts challenging. Talking through the day's lesson at home will reinforce {his} understanding.
+[~] {name}'s maths work has been inconsistent. I would like to discuss how we can help {him} get back on track.
+[~] {name} finds word problems difficult. Breaking each problem into small steps will help.
+[~] {name} needs more practice with problem solving and reasoning.
+[~] {name} would benefit from memorising {his} basic number facts. A few minutes of daily practice will help.
+[~] {name} is still developing an understanding of fractions. Everyday examples, like sharing food into equal parts, can make the idea clearer.
+[~] {name} needs more practice with place value. Hands-on materials at home and at school will help.
+[~] {name} finds estimation difficult. Guessing and then measuring everyday items together can turn it into a game.
+[~] {name} is finding subtraction with regrouping challenging. Extra practice will be sent home.
+[~] {name} reads graphs well but needs to take more care when drawing them.
+[~] {name} understands division but has not yet learned {his} division facts. Regular practice at home will help.
+[~] {name} completes written maths work well but finds it hard to explain {his} thinking. Asking {him} to talk through problems aloud will help.
+
+-- Struggling --
+[!] {name} is finding it hard to keep up with grade-level maths. Extra practice at home every evening would help.
+[!] {name} knows {his} basic facts but struggles with multi-step problems. We are working on breaking them into smaller parts.
+[!] {name} tries hard, but {his} maths work is inconsistent. I would like to talk about ways to support {him}.
+[!] {name} may fall behind in maths without more consistent effort. Extra practice will be sent home.
+
+-- Attitude --
+[+] {name} has a positive attitude toward maths and is progressing steadily.
+[~] {name} believes {he} is not good at maths, and this affects {his} effort. Please encourage {him}; {he} is more capable than {he} thinks.
+[~] Pointing out how maths is used in daily life, such as shopping or cooking, may increase {name}'s interest.
+[!] {name} is often distracted during maths and disrupts others. I would like to arrange a meeting to discuss this.
+
+-- Careless Work --
+[~] {name} understands the concepts but rushes, which leads to careless errors.
+[~] {name} needs to set out {his} working more neatly so that numbers line up correctly.
+[~] {name} has strong computation skills but should check {his} answers before handing in work.
+
+
+=== SCIENCE ===
+
+-- Succeeding or Improving --
+[+] {name} showed great effort and a genuine understanding of the material this term.
+[+] {name} is curious, asks thoughtful questions and enjoys experiments.
+[+] {name} works well with others during practical activities.
+[+] {name} has a real aptitude for science. Please encourage {his} interest outside the classroom.
+[+] {name} takes the lead in group experiments and makes sure everyone takes part.
+[+] {name} records {his} observations carefully and makes sensible predictions.
+[+] {name}'s science grade has improved this term thanks to {his} increased participation.
+[~] {name} understands the concepts well but sometimes works too quickly during experiments.
+
+-- Struggling --
+[~] {name} works hard but finds some basic concepts difficult. Extra support will help {him} catch up.
+[~] {name} needs to improve {his} observation skills. Recording simple daily observations at home would help.
+[~] {name} finds writing a hypothesis challenging. With practice {he} will master this skill.
+[~] {name} understands ideas well but finds it hard to explain them aloud.
+[~] {name} needs to record data more accurately, especially on graphs.
+[!] {name} has missed several science assignments this term. Please help make sure all work is handed in on time.
+[!] {name} has not handed in {his} lab reports. I would like to discuss this with you.
+
+-- Attitude and Behaviour --
+[+] {name} participates actively and often starts discussions on new topics.
+[~] {name} is hesitant to take part in experiments. Simple experiments at home may build {his} confidence.
+[~] {name} sometimes plays around during experiments, which can be unsafe. I would appreciate your support.
+[~] {name} tends to jump to conclusions. We are working on analysing the data before deciding.
+[~] {name} hesitates to make predictions for fear of being wrong. I am encouraging {him} to take reasonable risks.
+[!] {name} does not always follow lab safety rules. Please remind {him} how important safety is.
+
+-- Informing Parents of Class Activities --
+[i] Our class will soon be studying {topic}. I will send home activities to do together, and your support is appreciated.
+[i] Science Fair is approaching. Please help {name} research and choose a project idea.
+[i] We will be completing a research project over the next month. A schedule of steps and due dates will be sent home.
+[i] We will be tasting and describing different foods in class. If {name} has any food allergies, please let me know.
+
+
+=== SOCIAL STUDIES ===
+
+-- Succeeding or Improving --
+[+] {name} is making excellent progress in social studies and takes part eagerly in class activities.
+[+] {name} keeps the class informed about current events. Thank you for supporting this at home.
+[+] {name} enjoys geography and has a good understanding of maps.
+[+] {name} shows a real interest in history and in how past events shape today.
+[+] {name} puts great effort into projects and often completes extra-credit work.
+[+] {name} has excelled in our recent work on {topic}.
+
+-- Struggling --
+[~] {name} finds memorising facts challenging. A quiet, regular study time at home would help.
+[~] {name} is learning to read maps. Extra mapping practice will be sent home.
+[~] {name} finds directions and map scale difficult. We are practising with hands-on activities.
+[~] {name} is finding {topic} difficult. Taking notes and reviewing them regularly will help.
+[!] {name} has not yet chosen a topic for {his} project. Please help {him} decide so {he} can begin.
+[!] {name} is not putting full effort into social studies. I would like to discuss how we can help.
+
+-- Attitude and Behaviour --
+[~] {name} only participates when called on. I am encouraging {him} to contribute more.
+[~] {name} completes textbook work but avoids research tasks. All assignments are required.
+[~] {name} was nervous about {his} oral presentation. Practising at home will help next time.
+[~] {name} spends too much time socialising during lessons.
+[~] {name} sometimes interrupts others during discussions. Please talk with {him} about taking turns.
+[!] {name} does not seem to value social studies, and this shows in {his} work. I would like to discuss this.
+
+-- Informing Parents of Class Activities --
+[i] Our class will be celebrating holidays from around the world. Parent volunteers to help with decorations or food are very welcome.
+[i] There will be some educational programmes on {topic} soon. A viewing list will be sent home.
+[i] We have been exploring careers. {name} showed interest in becoming a {career}, and researching it together could be valuable.
+
+
+=== COMPUTER SKILLS ===
+
+-- Succeeding or Improving --
+[+] {name} has a real talent for computers and has started some basic programming.
+[+] {name} has excellent computer skills and enjoys exploring. Outside computer classes may be worth considering.
+[+] {name} navigates the internet well, though {he} should also use books and other sources for research.
+[+] {name} has strong computer skills and has been helping classmates as a computer buddy.
+
+-- Struggling --
+[~] {name} enjoys the computer but needs to improve {his} keyboarding. Typing practice will help.
+[~] {name} has good basic skills but needs more experience using the internet safely.
+[~] {name} relies heavily on the computer, and {his} handwriting would benefit from more practice by hand.
+[~] {name} is still learning basic computer skills. A classmate will support {him} as a computer buddy.
+[~] {name} seems unsure around computers. Extra practice time will build {his} confidence.
+
+
+=== ART AND MUSIC ===
+
+-- Art --
+[+] {name} loves art class and creates with enthusiasm.
+[+] {name} takes pride in {his} artwork and looks after materials well.
+[+] {name} shows real talent in drawing. A sketchbook at home could help {him} develop it.
+[+] {name} enjoys discussing artwork as much as creating it. A museum visit would be a treat.
+[+] {name} works confidently with a range of materials and has a good eye for detail.
+[~] {name}'s cutting and fine motor skills are still developing. Cutting and colouring activities at home will help.
+[~] {name} enjoys art but often leaves projects unfinished. Encouraging {him} to complete work will build {his} sense of achievement.
+[~] {name} participates eagerly but needs to help tidy up at the end of class.
+
+-- Music --
+[+] {name} loves music class and listens with real attention.
+[+] {name} has a strong singing voice and could consider joining the choir.
+[+] {name} can identify the sections of the orchestra and many of the instruments in each.
+[+] {name} shows an aptitude for music and may enjoy learning an instrument.
+[+] {name} is developing an appreciation for music from many cultures.
+[~] {name} finds it hard to sit still and listen in music class and sometimes distracts others.
+[~] {name} shows little interest in music, though {he} has been trying harder lately.
+
+
+=== PHYSICAL EDUCATION ===
+
+-- Succeeding or Improving --
+[+] {name} always participates willingly and sets a great example.
+[+] {name} is a good team player and is happy to play on any team.
+[+] {name} supports {his} teammates and is gracious whether {he} wins or loses.
+[+] {name} is a talented athlete and a natural leader.
+[+] {name}'s motor skills have improved a great deal this year.
+[+] {name} has developed good sportsmanship and understands the importance of taking turns.
+[+] {name}'s fitness has improved and {he} now enjoys team sports.
+[+] Sport has been a great source of confidence for {name} this year.
+
+-- Developmental Concerns --
+[~] {name}'s coordination and motor skills are still developing and should improve with practice.
+[~] {name} would benefit from more outdoor play and team games.
+[~] {name} has had a recent growth spurt and {his} coordination is catching up. I would like to discuss how best to support {him}.
+
+-- Behavioural Concerns --
+[~] {name} sometimes struggles with taking turns and sportsmanship. Playing a regular team sport may help.
+[~] {name} often forgets {his} PE kit. Please help {him} remember on PE days.
+[~] {name} is a strong athlete but needs to accept roles other than captain and be more of a team player.
+[~] {name} is very competitive and needs more patience with less experienced teammates.
+[~] Please make sure {name} wears suitable clothing and shoes on PE days.
+[!] {name} often refuses to take part in PE. I would welcome any insight you can share.
+[!] {name} enjoys PE but sometimes behaves in ways that disrupt the class. I would like to discuss this.
+
+
+=== WORK AND STUDY HABITS ===
+
+-- Listening and Following Directions --
+[+] {name} listens carefully and follows both written and spoken instructions well.
+[+] {name} pays attention in class and follows directions accurately.
+[~] {name} is easily distracted and sometimes misses instructions.
+[~] {name} finds multi-step instructions difficult. Giving {him} two- or three-step tasks at home will help.
+[~] {name} is creative but prefers to do tasks {his} own way instead of following instructions.
+[!] {name} is struggling to follow instructions. I would like to arrange a meeting to discuss strategies.
+
+-- Class Work --
+[+] {name} works hard, uses {his} time well and completes accurate work.
+[+] {name} is eager to participate and shares thoughtful ideas.
+[+] {name} works best in a quiet space, and {his} work has improved since {he} started using one.
+[~] {name} enjoys class but rarely volunteers answers. I am encouraging {him} to participate more.
+[~] {name} produces good work but needs to work faster to finish on time.
+[~] {name} rushes and makes careless mistakes. {He} needs to slow down and check {his} work.
+
+-- Homework --
+[+] {name} consistently hands in complete, accurate homework.
+[+] {name} is always well prepared for lessons and tests.
+[~] {name} often forgets homework. A homework notebook checked each evening would help.
+[~] {name} often leaves the books {he} needs for homework at school. An assignment checklist will help.
+[~] {name} needs a quiet, well-lit place to do homework, free from distractions.
+[~] {name} would benefit from a regular homework routine at the same time each day.
+[!] {name}'s incomplete homework is affecting {his} progress. I would like to discuss this with you.
+[!] {name} is starting to treat homework as unimportant. Please help reinforce its value at home.
+
+-- Organisation --
+[+] {name} is well organised and keeps {his} work area tidy.
+[+] {name} keeps track of assignments and hands them in on time.
+[~] {name} needs to keep {his} desk and materials more organised.
+[~] {name} often loses track of work. A planner or calendar could help.
+
+
+=== ATTENDANCE AND PUNCTUALITY ===
+
+-- Attendance and Punctuality --
+[+] {name} has had perfect attendance this year. Well done!
+[+] {name}'s excellent attendance has supported {his} academic progress.
+[+] {name}'s attendance has improved this term. Thank you for your support.
+[~] {name}'s attendance and schoolwork are both improving. Please help {him} stay on track.
+[!] {name} has been arriving late more often. Getting to school on time is important for {his} learning.
+[!] {name} is often late, which makes it harder for {him} to settle and disrupts the class.
+[!] {name}'s attendance has recently dropped. Is there anything we should discuss?
+[!] {name} has missed a lot of school this term and is falling behind. I would like to meet.
+[i] {name} will miss some school during your trip. I can prepare work for {him} to take along.
+[i] {name} has missed school because of illness. Let's agree on a plan to help {him} catch up without feeling overwhelmed.
+
+
+=== ATTITUDE ===
+
+-- Positive Attitude --
+[+] {name} has a wonderful attitude, always gives {his} best and lifts the whole class.
+[+] {name}'s positive attitude has played a big part in {his} improved results.
+[+] {name} settles to work readily and clearly values effort.
+[+] {name}'s enthusiasm is infectious and motivates {his} classmates.
+[+] {name} takes pride in {his} work and {his} classroom responsibilities.
+
+-- Needs Improvement --
+[~] {name}'s attitude toward others has improved, but {he} still needs to show more respect to classmates.
+[~] {name}'s attitude toward {his} work has improved but is not yet consistent.
+[~] {name} is growing in confidence but sometimes avoids tasks for fear of failing.
+[~] {name} needs to accept correction calmly. We are working on strategies together.
+[!] {name}'s attitude toward school rules is a concern. I would like to talk with you.
+[!] {name}'s negative attitude toward homework is affecting {his} grades.
+[!] {name}'s attitude has changed recently and I am unsure why. I would welcome your insight.
+[!] {name} sometimes has difficult days that affect {his} work. I would like us to work together on strategies.
+
+
+=== CLASSROOM BEHAVIOUR ===
+
+-- Positive Behaviour --
+[+] {name}'s behaviour is exemplary. {He} is a delight to have in class.
+[+] {name}'s behaviour and work have both improved this term.
+[+] {name} has excellent manners and sets a great example.
+[+] {name} is always well behaved and kind to classmates.
+
+-- Noise and Disruptions --
+[~] {name} finds it hard to settle in the mornings and would rather chat with friends.
+[~] {name} is lively and funny but needs to work more quietly during lessons.
+[~] {name} sometimes disturbs {his} neighbours. {He} is working on self-control.
+[~] {name} can become disruptive after finishing {his} work. We are planning extra activities for those times.
+[~] {name} needs reminders to move quietly around the school.
+[~] {name} took time to settle back in after the holiday but is now back on track.
+
+-- Not Following Class Rules --
+[~] {name} often does not follow class rules and needs to show more self-control.
+[~] {name} has difficulty remembering class rules. A copy will be sent home to review together.
+[!] {name}'s behaviour has been inconsistent. I would like to arrange a meeting.
+[!] {name} has difficulty accepting authority, and this is affecting {his} work and friendships. I would like to meet.
+
+-- Manners --
+[~] {name} needs to remember to say please and thank you and to avoid interrupting.
+[~] {name} tends to call out instead of raising {his} hand. Please reinforce taking turns at home.
+[~] {name} finds it hard to let others share their ideas during group work.
+[~] {name} is enthusiastic in groups but needs to listen more and interrupt less.
+[~] {name} needs to be more polite to classmates.
+
+
+=== OUTSIDE BEHAVIOUR ===
+
+-- Playground --
+[+] {name} plays fairly, includes others and shows great sportsmanship.
+[+] {name} is a natural leader at play.
+[~] {name} sometimes gets into arguments at play. I would like to discuss how we can help.
+[~] {name} finds it hard to control {his} temper at play. We are working on this.
+[~] {name} needs to follow playground safety rules more carefully.
+[~] {name} finds group games challenging. We are encouraging {him} to join in.
+[~] {name} needs to show the same good manners outside as {he} does in class.
+[!] {name} has been upset about being left out of games. I would like to discuss this.
+[!] {name} has had several playground incidents recently. I would like to meet.
+
+-- Bus and Car --
+[~] {name} sometimes delays getting to the bus. Please talk with {him} about this.
+[~] {name} needs to respect the bus monitors and follow bus safety rules.
+[~] {name} has left books in the pick-up area. Please remind {him} to bring them home.
+[!] {name}'s behaviour on the bus has been reported. Please help remind {him} of the bus rules.
+[!] {name} has left the pick-up area without permission. {He} must stay there until collected.
+[!] {name} has had problems while waiting for transport after school. I would like to discuss this.
+
+-- Other --
+[~] {name} gets over-excited at the end of the day and forgets safety rules.
+[~] {name} needs to walk calmly between classes.
+[~] {name} finds it hard to settle after break.
+[~] {name} needs to use the hall pass responsibly.
+
+
+=== CHARACTER DEVELOPMENT ===
+
+-- Responsibility --
+[+] {name} takes responsibility for {his} actions and sets a great example.
+[+] {name} sets high standards and works hard to meet them.
+[+] {name} has made very responsible choices this year.
+[~] {name} finds it hard to make decisions independently and tends to follow friends.
+[~] {name} needs to take on {his} share of tasks in group work.
+[~] {name} sometimes copies others' poor choices. I will keep an eye on this.
+[~] {name} needs help completing class jobs. Small responsibilities at home would help.
+[~] {name} can get into mischief when {he} finishes early. Keeping a book handy would help.
+
+-- Compassion --
+[+] {name} is kind to everyone and works well with all classmates.
+[+] {name} is a caring friend who supports others.
+[+] {name} always cheers up a classmate who is having a bad day.
+[+] {name} is compassionate, and classmates often come to {him} for advice.
+[+] {name} expresses {his} feelings well and shows maturity.
+[~] {name} finds it difficult to express {his} feelings.
+[~] {name} sometimes speaks without thinking about how it affects others. Please talk with {him} about this.
+[~] {name} needs to consider how {his} actions affect others.
+
+-- Trustworthiness and Honesty --
+[+] {name} is honest and can always be trusted.
+[+] {name} keeps {his} promises.
+[+] {name} is a trustworthy friend and peer helper.
+[+] {name} has a strong sense of right and wrong.
+[~] {name} finds it hard to admit mistakes. We are encouraging honesty.
+[~] {name} sometimes changes the story when explaining events.
+[!] {name} has not always been truthful. I would like to discuss this.
+
+-- Self-Discipline --
+[+] {name} shows great self-control and resolves disagreements calmly.
+[+] {name} completes {his} work properly before moving on to free time.
+[+] {name} makes sound decisions and thinks problems through.
+[~] {name} is very sociable and sometimes finds it hard to settle to work.
+[~] {name} is easily distracted. A homework routine and a quiet study area may help.
+[~] {name} can be impulsive. We are working on thinking before acting.
+[~] {name} prefers working alone. We are building {his} group-work skills.
+[~] {name} sometimes seeks attention. We are working on self-discipline.
+[~] {name} is being influenced by peers. We will try new groupings.
+
+-- Fairness --
+[+] {name} has a strong sense of fairness and helps settle disputes.
+[+] {name} is a gracious winner and loser.
+[+] {name} shares and takes turns well.
+[~] {name} finds it hard to lose. We are working on sportsmanship.
+[~] {name} finds it hard to wait for {his} turn.
+[~] {name} needs to share materials more willingly.
+
+-- Citizenship --
+[+] {name} takes {his} responsibilities seriously and is involved in community activities.
+[+] {name} respects and is curious about other cultures.
+[+] {name} follows school rules and is an excellent example to others.
+[+] {name} helps keep our classroom tidy and encourages others to do the same.
+[+] {name} often volunteers for extra classroom duties.
+[~] {name} needs to show more respect for school property and rules.
+[~] {name} needs to take a more active part in classroom duties.
+
+-- Integrity --
+[+] {name} makes good choices and does not compromise {his} values.
+[+] {name} values personal integrity and is a fine role model.
+[+] {name} stands by the right decision regardless of peer pressure.
+[+] {name} plays fair and puts the team first.
+[~] {name} is easily influenced by others in order to fit in.
+[~] {name}'s recent choice of friends seems to be affecting {his} decisions.
+
+-- Perseverance --
+[+] {name} keeps trying even when things are hard.
+[+] {name} approaches every task with enthusiasm.
+[+] {name}'s hard work through tough challenges has paid off.
+[~] {name} gets discouraged easily. Encouragement at home will help.
+[~] {name} tends to give up when something does not work the first time.
+[~] {name} tries new things willingly but gives up if they do not come easily.
+
+-- Respect --
+[+] {name} has become more respectful of others' feelings this year.
+[+] {name} is respectful toward classmates.
+[+] {name} is polite to staff and respects others' property.
+[~] {name} can be abrupt in disagreements but is working on this.
+[~] {name} borrows without asking. We are working on respecting others' belongings.
+[!] {name} sometimes shows little respect for classmates' feelings. I would like to meet.
+[!] {name} does not always respect school rules. I would like to discuss this.
+
+
+=== PEER RELATIONS ===
+
+-- Positive Peer Relations --
+[+] {name} is mature and gets along well with older students.
+[+] {name} takes a leading role in group activities.
+[+] {name} is helpful and well liked by classmates.
+[+] {name} makes friends easily and is a good friend.
+
+-- Needs Improvement --
+[~] {name} is very sociable but needs to focus during work time.
+[~] {name} prefers younger friends and is growing more comfortable with classmates {his} own age.
+[~] {name} is reluctant to share ideas with classmates.
+[~] {name} has unique interests that sometimes make it harder to fit in.
+[~] {name} is uncomfortable with differences. We are learning about other cultures in class.
+[~] {name} tends to interact with others only when required. I will keep monitoring this.
+[~] {name} has recently changed friendship groups. I will keep an eye on this.
+[~] {name} seems to hold back effort in order to fit in.
+[!] {name} is having difficulty making friends. I would like to meet.
+[!] {name} has shown some aggressive behaviour toward others recently. I would like to talk.
+
+
+=== PERSONAL DEVELOPMENT ===
+
+-- Peer Pressure --
+[+] {name} thinks independently and makes good decisions.
+[+] {name} resists peer pressure and stays on track.
+[~] {name} is easily influenced in groups. I will help {him} voice {his} own opinion.
+[!] {name} seems less concerned about schoolwork than {he} used to be. I would welcome your insights.
+
+-- Effort --
+[+] {name}'s grades reflect {his} hard work.
+[+] {name} sets high standards and works hard to reach them.
+[~] {name}'s work is satisfactory, but {he} is capable of more.
+[~] {name} could be an excellent student with more motivation.
+[~] {name} only puts full effort into subjects {he} enjoys.
+
+-- Self-Esteem and Self-Confidence --
+[+] {name} is confident and willing to try new things.
+[+] {name} has a healthy sense of self-worth.
+[~] {name} is developing leadership skills. I will give {him} small leadership roles.
+[~] {name} needs lots of encouragement and positive feedback.
+[!] {name} does not seem happy with {his} work. I would like to discuss this.
+
+-- Maturity and Life Skills --
+[+] {name}'s curiosity and enthusiasm are a wonderful influence on others.
+[+] {name} is mature for {his} age and grasps complex ideas easily.
+[~] {name} sometimes seeks attention. This should ease as {he} matures.
+[~] {name} gets upset easily but is learning to manage {his} feelings.
+[~] {name} is younger than many classmates and finding some things challenging. Time will help.
+
+-- Social and Communication Skills --
+[+] {name} cares about others and makes sure no one is left out.
+[+] {name} cooperates well in groups.
+[+] {name} is a hard worker and could relax and enjoy class a little more.
+[~] {name} is shy and has a few close friends. Group activities outside school may help.
+[~] {name} often reports on classmates. We are learning when it is right to tell an adult.
+[~] {name} works well academically but finds socialising harder.
+[!] {name} seeks a lot of one-to-one adult attention. I would like to discuss this.
+
+-- Personal Care and Appearance --
+[!] There is a personal-care matter I would like to discuss privately. Please contact me at your convenience.
+[!] I have noticed {name}'s clothing is often untidy by the time {he} reaches school. Could we have a quick chat?
+
+
+=== STRUGGLING STUDENTS ===
+
+-- Struggling Students --
+[!] {name} is trying hard but finding the material difficult. I would like to meet.
+[!] {name} is a delightful student but is finding it hard to keep up academically.
+[!] {name} is struggling with grade-level work and may need extra support. Let's discuss next steps.
+[!] {name} finds it hard to understand written instructions and complete tasks independently.
+[!] {name} is struggling with basic concepts. I would like to talk with you soon.
+[!] {name} works hard but needs much more time than classmates to finish tasks.
+[!] {name} has made progress in maths but still finds reading difficult. A holiday programme may help.
+[!] {name} is a conscientious student who is struggling across subjects. I would like to arrange a meeting.
+
+
+=== AVERAGE STUDENTS ===
+
+-- Average Students --
+[+] {name} is progressing well across subjects at grade level.
+[+] {name} has a good grasp of basic skills and works hard.
+[+] {name} has made satisfactory progress and always gives {his} best.
+[+] {name}'s extra effort in maths is paying off.
+[+] {name}'s reading comprehension has improved steadily.
+[+] {name}'s oral reading has improved, and so has {his} confidence.
+[+] {name} takes pride in {his} work and produces solid results.
+[+] {name} works hard and gets along well with classmates.
+[~] {name} is at grade level but would benefit from extra practice with multiplication tables.
+
+
+=== GIFTED STUDENTS ===
+
+-- Gifted Students --
+[+] {name} is excelling academically. You may wish to consider our gifted programme for next year.
+[+] {name} is gifted in {subject}. I would like to discuss advanced placement.
+[+] {name} works quickly and accurately. I will provide extension activities to keep {him} challenged.
+[+] {name} would make an excellent peer tutor.
+[+] {name} excels in science. Holiday science programmes may interest {him}.
+[+] {name} is an exceptional writer for {his} age. An outside writing class could nurture this talent.
+[+] {name} is ready for more challenge. I would like to discuss taking some classes with the next grade.
+
+
+=== NEW AND TRANSFER STUDENTS ===
+
+-- New and Transfer Students --
+[+] {name} is settling in well and has made friends.
+[+] {name} has adjusted well to {his} new school, both academically and socially.
+[+] {name} has made a smooth transition and is doing good work.
+[~] {name} is quiet in class while {he} adjusts. Please talk with {him} about the change.
+[~] {name} has settled into class but is often alone at break. Please talk with {him} about this.
+[~] {name} has made many friends. I would like to discuss {his} academic progress.
+[~] {name} is adjusting to our homework expectations, which may differ from {his} previous school.
+
+
+=== TESTING NOTIFICATION ===
+
+-- Testing Notification --
+[i] {name} will soon sit {test}. {He} is well prepared, and helping {him} stay relaxed is the best support.
+[i] Standardised tests will take place in three weeks. Please make sure {name} sleeps well and eats breakfast on test days.
+[i] Testing for all {grade} students will take place this year. Encouragement at home helps them do their best.
+[i] Testing will take place all day on {day}. Please make sure {name} arrives rested and on time at {time}.
+[i] Test results are expected on {date}. I would be happy to meet to review them with you.
+
+
+=== END OF YEAR ===
+
+-- To Students --
+[+] Congratulations on a great year! Your hard work and attitude made you a role model.
+[+] Have a wonderful holiday and enjoy {grade}! Keep reading over the break.
+[+] It was a pleasure having you in class. Have a great holiday and lots of fun in {grade}!
+
+-- To Volunteers --
+[i] Thank you for your help and support this year. Your extra hands made a real difference.
+[i] Thank you for volunteering. Our parties and projects would not have been the same without you.
+[i] Thank you for joining our field trips this year.
+[i] Thank you for helping our students improve their reading. Your patience was appreciated.
+
+-- To Parents --
+[+] You can be proud of {name}. {He} worked hard and made good progress this year.
+[+] {name} has been an active, positive member of our class. I know {he} will do well in {grade}.
+[+] Thank you for your support. {name}'s hard work and curiosity were a joy this year.
+[+] {name} overcame challenges this year and finished strong.
+[+] {name} worked very hard and deserves a restful holiday. I will miss {him}.
+[+] Thank you for your cooperation. {name} has matured into a responsible student.

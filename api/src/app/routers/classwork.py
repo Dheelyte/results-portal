@@ -554,14 +554,27 @@ async def read_phrases(
         str | None,
         Query(description="A narrative section code, or 'class_teacher' | 'head_teacher'."),
     ] = None,
+    pupil_id: Annotated[
+        uuid.UUID | None,
+        Query(
+            description="Fill {name} and the pronouns in for this pupil (D132). "
+            "404 for a pupil outside the caller's scope."
+        ),
+    ] = None,
 ) -> list[PhraseRead]:
     """The active phrases, optionally for one section only.
 
     A separate path from the admin's `GET /comment-bank` rather than a widened
     gate on it: this one returns only the active entries, takes no part in
     managing them, and is the one §8.2's phrase-bank button calls
-    (docs/DECISIONS.md D55).
+    (docs/DECISIONS.md D55). With `pupil_id`, each phrase comes back ready to
+    use for that pupil.
     """
+    if pupil_id is not None:
+        filled = await narrative_service.phrases_for_pupil(
+            db, staff, pupil_id=pupil_id, comment_scope=scope
+        )
+        return [PhraseRead(id=id_, scope=scope_, text=text) for id_, scope_, text in filled]
     phrases = await narrative_service.list_comments(
         db, staff, comment_scope=scope, include_inactive=False
     )

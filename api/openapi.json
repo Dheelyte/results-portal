@@ -5613,6 +5613,11 @@
             "title": "Has Growth",
             "type": "boolean"
           },
+          "has_sex": {
+            "default": true,
+            "title": "Has Sex",
+            "type": "boolean"
+          },
           "is_complete": {
             "title": "Is Complete",
             "type": "boolean"
@@ -11678,7 +11683,7 @@
     },
     "/api/v1/phrases": {
       "get": {
-        "description": "The active phrases, optionally for one section only.\n\nA separate path from the admin's `GET /comment-bank` rather than a widened\ngate on it: this one returns only the active entries, takes no part in\nmanaging them, and is the one \u00a78.2's phrase-bank button calls\n(docs/DECISIONS.md D55).",
+        "description": "The active phrases, optionally for one section only.\n\nA separate path from the admin's `GET /comment-bank` rather than a widened\ngate on it: this one returns only the active entries, takes no part in\nmanaging them, and is the one \u00a78.2's phrase-bank button calls\n(docs/DECISIONS.md D55). With `pupil_id`, each phrase comes back ready to\nuse for that pupil.",
         "operationId": "read_phrases_api_v1_phrases_get",
         "parameters": [
           {
@@ -11697,6 +11702,25 @@
               ],
               "description": "A narrative section code, or 'class_teacher' | 'head_teacher'.",
               "title": "Scope"
+            }
+          },
+          {
+            "description": "Fill {name} and the pronouns in for this pupil (D132). 404 for a pupil outside the caller's scope.",
+            "in": "query",
+            "name": "pupil_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fill {name} and the pronouns in for this pupil (D132). 404 for a pupil outside the caller's scope.",
+              "title": "Pupil Id"
             }
           }
         ],

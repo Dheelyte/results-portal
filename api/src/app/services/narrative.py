@@ -25,6 +25,7 @@ itself, below the second rule.
 """
 
 import logging
+import re
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -669,6 +670,60 @@ async def list_comments(
     if not include_inactive:
         stmt = stmt.where(CommentBank.is_active.is_(True))
     return await all_of(db, stmt.order_by(CommentBank.scope, CommentBank.text))
+
+
+# D132: the phrase bank's placeholders, filled from the pupil's record.
+# Anything else in braces ({topic}, {grade}, …) is the teacher's to fill.
+PRONOUNS = {
+    "M": {"he": "he", "his": "his", "him": "him"},
+    "F": {"he": "she", "his": "her", "him": "her"},
+}
+_PLACEHOLDER = re.compile(r"\{(name|he|his|him|He|His|Him)\}")
+
+
+def fill_phrase(text: str, *, first_name: str, sex: str | None) -> str:
+    """A phrase with {name} and the pronouns filled in for one pupil.
+
+    {name} is the first name. {he}/{his}/{him} (capitalised or not) follow
+    the recorded sex; with none recorded they're left for the teacher —
+    submission is refused until it is (see `submission.PupilProgress`).
+    """
+    pronouns = PRONOUNS.get(sex or "")
+
+    def replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        if key == "name":
+            return first_name
+        if pronouns is None:
+            return match.group(0)
+        word = pronouns[key.lower()]
+        return word.capitalize() if key[0].isupper() else word
+
+    return _PLACEHOLDER.sub(replace, text)
+
+
+async def phrases_for_pupil(
+    db: AsyncSession,
+    actor: User,
+    *,
+    pupil_id: uuid.UUID,
+    comment_scope: str | None = None,
+) -> list[tuple[uuid.UUID, str, str]]:
+    """The active phrases as (id, scope, text), filled in for one pupil (D132).
+
+    The pupil must be inside the caller's scope: a 404 otherwise, as for any
+    pupil they can't see.
+    """
+    pupil = await one_or_404(db, scope.scoped_pupils(actor).where(Pupil.id == pupil_id), "pupil")
+    phrases = await list_comments(db, actor, comment_scope=comment_scope, include_inactive=False)
+    return [
+        (
+            phrase.id,
+            phrase.scope,
+            fill_phrase(phrase.text, first_name=pupil.first_name, sex=pupil.sex),
+        )
+        for phrase in phrases
+    ]
 
 
 async def create_comment(

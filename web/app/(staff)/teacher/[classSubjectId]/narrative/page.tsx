@@ -324,6 +324,7 @@ function SubjectForm({
               <PhraseBank
                 api={api}
                 scope={current.code}
+                pupilId={row.pupil_id}
                 onPick={(phrase) =>
                   change(row.pupil_id, text.trim() === "" ? phrase : `${text.trimEnd()} ${phrase}`)
                 }

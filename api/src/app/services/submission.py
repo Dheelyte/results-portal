@@ -130,9 +130,14 @@ class PupilProgress:
     # attendance, which that report doesn't carry.
     early_years: bool = False
     has_details: bool = False
+    # D132: the phrase bank fills he/she and his/her from the pupil's sex, so
+    # a class can't be submitted while a pupil's sex isn't recorded.
+    has_sex: bool = True
 
     @property
     def is_complete(self) -> bool:
+        if not self.has_sex:
+            return False
         if self.early_years:
             return (
                 self.sections_total > 0
@@ -161,11 +166,13 @@ def _pupil_gaps(pupil: "PupilProgress") -> list[str]:
     if pupil.early_years:
         if not pupil.has_details:
             gaps.append("dominance and years in school")
-        return gaps
-    if not pupil.has_comment:
-        gaps.append("class teacher's comment")
-    if not pupil.has_attendance:
-        gaps.append("attendance")
+    else:
+        if not pupil.has_comment:
+            gaps.append("class teacher's comment")
+        if not pupil.has_attendance:
+            gaps.append("attendance")
+    if not pupil.has_sex:
+        gaps.append("sex not recorded (an administrator sets it on the pupil's record)")
     return gaps
 
 
@@ -565,6 +572,7 @@ async def _pupil_progress(
             has_growth=pupil.id in with_growth,
             early_years=early,
             has_details=pupil.id in with_details,
+            has_sex=pupil.sex in ("M", "F"),
         )
         for pupil in pupils
     ]

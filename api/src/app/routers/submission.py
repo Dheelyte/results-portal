@@ -69,6 +69,7 @@ def _read(progress: submission.Progress) -> ProgressRead:
                 has_growth=pupil.has_growth,
                 early_years=pupil.early_years,
                 has_details=pupil.has_details,
+                has_sex=pupil.has_sex,
                 is_complete=pupil.is_complete,
             )
             for pupil in progress.pupils

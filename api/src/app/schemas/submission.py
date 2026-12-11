@@ -62,6 +62,8 @@ class PupilProgressRead(BaseModel):
     # the comment and attendance that report doesn't carry.
     early_years: bool = False
     has_details: bool = False
+    # D132: a pupil whose sex isn't recorded blocks submission.
+    has_sex: bool = True
     is_complete: bool
 
 

@@ -505,6 +505,7 @@ export function ClassComments({
               {bank === row.pupil_id ? (
                 <CommentPhrases
                   api={api}
+                  pupilId={row.pupil_id}
                   onPick={(phrase) =>
                     records.change(
                       row.pupil_id,
@@ -524,9 +525,12 @@ export function ClassComments({
 
 function CommentPhrases({
   api,
+  pupilId,
   onPick,
 }: {
   api: TeacherApi;
+  /** The server fills {name} and he/she in for this pupil (D132). */
+  pupilId: string;
   onPick: (phrase: string) => void;
 }) {
   const [phrases, setPhrases] = useState<{ id: string; text: string }[] | null>(null);
@@ -534,11 +538,11 @@ function CommentPhrases({
   useEffect(() => {
     const controller = new AbortController();
     api
-      .phrases("class_teacher", controller.signal)
+      .phrases("class_teacher", controller.signal, pupilId)
       .then((found) => !controller.signal.aborted && setPhrases(found))
       .catch(() => !controller.signal.aborted && setPhrases([]));
     return () => controller.abort();
-  }, [api]);
+  }, [api, pupilId]);
 
   if (phrases === null) return <Skeleton className="h-6 w-40" />;
   if (phrases.length === 0) {
