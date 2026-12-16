@@ -318,6 +318,10 @@ async def update_term(
 
     make_current = changes.pop("is_current", None)
 
+    opened = changes.get("times_school_opened")
+    if opened is not None and opened != record.times_school_opened:
+        await _check_attendance_still_adds_up(db, actor, record, opened)
+
     for field, value in changes.items():
         setattr(record, field, value)
 
@@ -490,6 +494,32 @@ async def save_assessment_period(
     await db.commit()
     await db.refresh(record)
     return record, created
+
+
+async def _check_attendance_still_adds_up(
+    db: AsyncSession, actor: User, term: Term, opened: int
+) -> None:
+    """R9 from the term's side: refuse a new `times_school_opened` that
+    attendance already entered would no longer add up to.
+
+    Migration 0003's `term_attendance_consistency` trigger refuses it too, but
+    a trigger can only raise, and an unhandled database error reaches the
+    browser as a bare 500 ("Failed to fetch"). This says what is in the way.
+    """
+    offending = await db.scalar(
+        select(func.count())
+        .select_from(AttendanceRecord)
+        .where(
+            AttendanceRecord.school_id == actor.school_id,
+            AttendanceRecord.term_id == term.id,
+            AttendanceRecord.times_present + AttendanceRecord.times_absent != opened,
+        )
+    )
+    if offending:
+        raise Conflict(
+            f"Attendance is already recorded for {offending} pupil(s) this term, adding up "
+            f"to {term.times_school_opened} times opened, so it can't change to {opened}."
+        )
 
 
 async def _check_periods_within_term(db: AsyncSession, actor: User, term: Term) -> None:
