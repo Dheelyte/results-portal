@@ -616,7 +616,7 @@ bad row. Postgres cannot express a cross-table CHECK, so migration 0003 adds:
 - **`term_attendance_consistency`** on `terms` — the other direction. Changing
   `times_school_opened` after attendance exists would leave rows the first
   trigger forbids, so the change is refused with a count of how many records
-  would stop adding up.
+  would stop adding up. *(Dropped by migration 0012; see D133.)*
 
 The second trigger is not in the spec. Without it the invariant holds only for
 new rows and rots quietly the first time an admin corrects the term calendar,
@@ -3175,3 +3175,26 @@ No schema change: `pupils.sex` already existed, optional.
 The school's own list is in `seed/phrase_bank.txt`, loaded by
 `python -m app.import_phrases` (`--dry-run` first). It maps each heading to
 a card section by label; the mapping is `import_phrases.PLACES`.
+
+## D133 — Times school opened may change after attendance is entered
+
+**Problem.** Migration 0003's `term_attendance_consistency` trigger refused a
+new `terms.times_school_opened` that recorded attendance would no longer add
+up to. Nothing in the service checked first, so the trigger's error reached
+the browser as a bare 500 ("Failed to fetch"). Worse, once any attendance was
+in, the figure could never be corrected: a teacher's rows must add up to the
+current figure, and attendance can't be cleared.
+
+**Decision.** At the school's request, the figure may change; attendance
+that no longer adds up is flagged instead.
+
+- Migration 0012 drops the term-side trigger. `attendance_bounds` stays, so
+  every row a teacher saves must still add up to the term's figure (R9).
+- The submission gate (R10) treats a pupil whose present + absent no longer
+  equals the figure as incomplete: "attendance no longer adds up to the times
+  the school opened". The progress page shows "attendance doesn't add up".
+  The class teacher re-enters it against the new figure.
+- **Refused:** a change that would leave attendance out of step in a class
+  already submitted or approved this term, since nobody can correct a locked
+  class (R14). It is a 409 saying how many such classes; the head teacher
+  returns a submitted class first. An approved class keeps its figure.

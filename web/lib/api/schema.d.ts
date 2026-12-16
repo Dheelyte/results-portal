@@ -3916,6 +3916,11 @@ export interface components {
             /** Admission Number */
             admission_number?: string | null;
             /**
+             * Attendance Adds Up
+             * @default true
+             */
+            attendance_adds_up: boolean;
+            /**
              * Early Years
              * @default false
              */

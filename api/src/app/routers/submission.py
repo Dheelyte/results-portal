@@ -66,6 +66,7 @@ def _read(progress: submission.Progress) -> ProgressRead:
                 missing_sections=pupil.missing_sections,
                 has_comment=pupil.has_comment,
                 has_attendance=pupil.has_attendance,
+                attendance_adds_up=pupil.attendance_adds_up,
                 has_growth=pupil.has_growth,
                 early_years=pupil.early_years,
                 has_details=pupil.has_details,

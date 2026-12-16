@@ -57,6 +57,7 @@ class PupilProgressRead(BaseModel):
     missing_sections: list[str] = Field(default_factory=list)
     has_comment: bool
     has_attendance: bool
+    attendance_adds_up: bool = True
     has_growth: bool
     # The early-years form (D128): dominance and years in school, in place of
     # the comment and attendance that report doesn't carry.

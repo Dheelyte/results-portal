@@ -125,6 +125,9 @@ class PupilProgress:
     missing_sections: list[str] = field(default_factory=list)
     has_comment: bool = False
     has_attendance: bool = False
+    # D133: the term's times-opened figure changed after this pupil's
+    # attendance was entered, and it no longer adds up (R9).
+    attendance_adds_up: bool = True
     has_growth: bool = False
     # The early-years form (D128): its header lines replace the comment and
     # attendance, which that report doesn't carry.
@@ -149,6 +152,7 @@ class PupilProgress:
             and self.sections_written >= self.sections_total
             and self.has_comment
             and self.has_attendance
+            and self.attendance_adds_up
             # Height and weight are optional (docs/DECISIONS.md D122): many
             # pupils are never measured, so their absence never blocks.
         )
@@ -171,6 +175,8 @@ def _pupil_gaps(pupil: "PupilProgress") -> list[str]:
             gaps.append("class teacher's comment")
         if not pupil.has_attendance:
             gaps.append("attendance")
+        elif not pupil.attendance_adds_up:
+            gaps.append("attendance no longer adds up to the times the school opened")
     if not pupil.has_sex:
         gaps.append("sex not recorded (an administrator sets it on the pupil's record)")
     return gaps
@@ -545,6 +551,15 @@ async def _pupil_progress(
         return set(await all_of(db, stmt))
 
     with_attendance = await ids_present(AttendanceRecord)
+    opened = term.times_school_opened
+    out_of_step = (
+        await ids_present(
+            AttendanceRecord,
+            AttendanceRecord.times_present + AttendanceRecord.times_absent != opened,
+        )
+        if opened is not None
+        else set()
+    )
     with_growth = await ids_present(GrowthRecord)
     with_comment = await ids_present(TermReport, has_text(TermReport.class_teacher_comment))
     early = report_type is ReportType.EARLY_YEARS
@@ -569,6 +584,7 @@ async def _pupil_progress(
             ],
             has_comment=pupil.id in with_comment,
             has_attendance=pupil.id in with_attendance,
+            attendance_adds_up=pupil.id not in out_of_step,
             has_growth=pupil.id in with_growth,
             early_years=early,
             has_details=pupil.id in with_details,

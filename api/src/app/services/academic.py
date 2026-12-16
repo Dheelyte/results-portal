@@ -499,26 +499,39 @@ async def save_assessment_period(
 async def _check_attendance_still_adds_up(
     db: AsyncSession, actor: User, term: Term, opened: int
 ) -> None:
-    """R9 from the term's side: refuse a new `times_school_opened` that
-    attendance already entered would no longer add up to.
+    """R9 from the term's side (docs/DECISIONS.md D133).
 
-    Migration 0003's `term_attendance_consistency` trigger refuses it too, but
-    a trigger can only raise, and an unhandled database error reaches the
-    browser as a bare 500 ("Failed to fetch"). This says what is in the way.
+    The figure may change after attendance is in: attendance that no longer
+    adds up is flagged on the class's progress page and blocks submission
+    until the class teacher corrects it. The one refusal is a class already
+    submitted or approved, whose attendance nobody can correct any more (R14).
     """
-    offending = await db.scalar(
-        select(func.count())
+    locked = (ClassTermState.SUBMITTED, ClassTermState.APPROVED)
+    classes = await db.scalar(
+        select(func.count(func.distinct(Enrollment.class_id)))
         .select_from(AttendanceRecord)
+        .join(
+            Enrollment,
+            (Enrollment.pupil_id == AttendanceRecord.pupil_id)
+            & (Enrollment.academic_session_id == term.academic_session_id),
+        )
+        .join(
+            ClassTermStatus,
+            (ClassTermStatus.class_id == Enrollment.class_id)
+            & (ClassTermStatus.term_id == term.id),
+        )
         .where(
             AttendanceRecord.school_id == actor.school_id,
             AttendanceRecord.term_id == term.id,
             AttendanceRecord.times_present + AttendanceRecord.times_absent != opened,
+            ClassTermStatus.state.in_(locked),
         )
     )
-    if offending:
+    if classes:
         raise Conflict(
-            f"Attendance is already recorded for {offending} pupil(s) this term, adding up "
-            f"to {term.times_school_opened} times opened, so it can't change to {opened}."
+            f"{classes} class(es) already submitted or approved this term have attendance "
+            f"that adds up to {term.times_school_opened}, so it can't change to {opened}. "
+            "The head teacher returns a submitted class so it can be corrected."
         )
 
 

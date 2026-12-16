@@ -459,11 +459,13 @@ async def test_attendance_is_unconstrained_until_the_term_calendar_is_set(
     await session.commit()
 
 
-async def test_changing_times_opened_cannot_orphan_attendance(
+async def test_times_opened_may_change_after_attendance(
     session: AsyncSession, school: School, term, pupil
 ) -> None:
-    """The second trigger. Without it the invariant holds only for new rows
-    and rots the first time an admin corrects the term calendar."""
+    """0012 dropped 0003's second trigger (D133): the calendar can be
+    corrected after attendance is in, and the rows that stop adding up are
+    flagged by the submission gate instead. Each row written must still add
+    up — that is the first trigger, which stays."""
     session.add(
         AttendanceRecord(
             school_id=school.id,
@@ -475,9 +477,15 @@ async def test_changing_times_opened_cannot_orphan_attendance(
     )
     await session.commit()
 
-    with pytest.raises(DBAPIError, match="would no longer add up"):
+    await session.execute(
+        text("UPDATE terms SET times_school_opened = 70 WHERE id = :id"), {"id": term.id}
+    )
+    await session.commit()
+
+    with pytest.raises(DBAPIError, match="must equal times_school_opened"):
         await session.execute(
-            text("UPDATE terms SET times_school_opened = 70 WHERE id = :id"), {"id": term.id}
+            text("UPDATE attendance_records SET times_late = 0 WHERE term_id = :id"),
+            {"id": term.id},
         )
     await session.rollback()
 

@@ -5591,6 +5591,11 @@
             ],
             "title": "Admission Number"
           },
+          "attendance_adds_up": {
+            "default": true,
+            "title": "Attendance Adds Up",
+            "type": "boolean"
+          },
           "early_years": {
             "default": false,
             "title": "Early Years",

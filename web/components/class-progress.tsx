@@ -214,7 +214,12 @@ export function ClassProgress({
                   ) : (
                     <>
                       <Badge tone={pupil.has_comment ? "good" : "warn"}>comment</Badge>
-                      <Badge tone={pupil.has_attendance ? "good" : "warn"}>attendance</Badge>
+                      {pupil.has_attendance && pupil.attendance_adds_up === false ? (
+                        // D133: times opened changed after this was entered.
+                        <Badge tone="warn">attendance doesn&apos;t add up</Badge>
+                      ) : (
+                        <Badge tone={pupil.has_attendance ? "good" : "warn"}>attendance</Badge>
+                      )}
                       {/* Optional (D122): shown when recorded, never asked for. */}
                       {pupil.has_growth ? (
                         <Badge tone="good">height &amp; weight</Badge>

@@ -955,14 +955,16 @@ Sixteen sections per pupil.
 
 ### R9 — Attendance bounds
 `times_present + times_absent = terms.times_school_opened`, and
-`times_present ≤ times_school_opened`. Service layer plus trigger.
+`times_present ≤ times_school_opened`. Service layer plus trigger. The term's
+figure may still change afterwards; rows left out of step block R10 until
+corrected (docs/DECISIONS.md D133).
 
 ### R10 — Class submission gate
 A class teacher may submit only when all of these hold:
 - every class-subject is complete for both assessment periods of the term
 - every pupil's narrative is complete (R8)
 - every pupil has a class teacher comment
-- every pupil has an attendance record, and `times_school_opened` is set
+- every pupil has an attendance record that adds up (R9), and `times_school_opened` is set
 - every pupil has a growth record
 
 Return a structured list of what is missing, by subject, by pupil and by
