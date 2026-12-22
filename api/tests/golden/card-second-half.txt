@@ -39,6 +39,7 @@ GRAND TOTAL 21 23 44 149 241.25
 KEY
 A+ = EXCELLENCE (90 - 100) A  = VERY GOOD (80 - 89) B+ = GOOD (70 - 79) B  = FAIRLY GOOD (60 - 69)
 C  = AVERAGE (50 - 59) D  = BELOW AVERAGE (40 - 49) E  = WEAK (0 - 39)
+
 --- page ---
 ASSESSMENT ON
 A) Area of Curriculum

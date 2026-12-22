@@ -23,8 +23,20 @@ body {
 }
 
 .masthead {
+  display: grid;
+  grid-template-columns: 18mm 1fr 18mm;
+  align-items: start;
   text-align: center;
   margin-bottom: 5mm;
+}
+
+/* The school's mark at the left of the title lines (D134). A grid, not
+   absolute positioning: the titles stay centred on the page and stay first
+   in the PDF's text, which is what the golden files read. The empty third
+   column balances the mark so the centre doesn't shift. */
+.masthead .logo {
+  height: 16mm;
+  justify-self: start;
 }
 
 .masthead h1,

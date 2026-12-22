@@ -16,9 +16,13 @@
   </head>
   <body>
     <header class="masthead">
-      <h1>{{ card.school_name }}</h1>
-      <h2>{{ card.title }}</h2>
-      <h3>{{ card.subtitle }}</h3>
+      <img class="logo" src="{{ logo }}" alt="" />
+      <div class="titles">
+        <h1>{{ card.school_name }}</h1>
+        <h2>{{ card.title }}</h2>
+        <h3>{{ card.subtitle }}</h3>
+      </div>
+      <span></span>
     </header>
 
     <section class="identity">

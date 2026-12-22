@@ -3198,3 +3198,33 @@ that no longer adds up is flagged instead.
   already submitted or approved this term, since nobody can correct a locked
   class (R14). It is a 409 saying how many such classes; the head teacher
   returns a submitted class first. An approved class keeps its figure.
+
+## D134 — The school's logo
+
+**Decision.** The school supplied its logo (`web/public/self-starters_logo.jpg`,
+kept as the source). From it, cropped and with the white paper made
+transparent (the logo's own colours are untouched):
+
+- `web/public/logo.png` — the whole logo, for the sign-in, front and
+  not-found pages.
+- `web/public/logo-mark.png` — the mark alone (the stacked blocks and the
+  hand), for the sidebar, the drawer and the parent header, beside the
+  portal's name.
+- `web/app/icon.png` and `web/app/apple-icon.png` — the mark as the browser
+  tab icon and the home-screen icon, through Next's file conventions.
+- `api/src/app/pdf/templates/logo-mark.png` — the mark at the left of the
+  printed card's and progress report's masthead, inlined as a data URI so
+  the PDF is still self-contained and byte-identical on regeneration (§9).
+
+`Crest` in `components/ui.tsx` is still the one place the web draws it. On
+screen the logo sits on a white tile in both themes: it was drawn for paper,
+and its grey lettering and brown hand fade into the dark theme's surface.
+
+On the card the masthead is a three-column grid (mark, titles, an empty
+balancing column) rather than an absolutely positioned image: positioning
+made WeasyPrint paint the titles last, which moved them to the end of the
+card's extracted text. The golden files gained only a blank line.
+
+Not changed: the colour scheme (A38's navy and gold) and the name the
+portal prints, "Self-Starters House Montessori School", although the logo
+reads "Self-Starters House Nursery and Primary School".

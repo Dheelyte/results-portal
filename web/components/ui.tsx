@@ -13,6 +13,7 @@
  * parent's server-action forms.
  */
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -839,20 +840,46 @@ export function Avatar({
 }
 
 /**
- * The school's mark.
+ * The school's logo, from `public/` (docs/DECISIONS.md D134).
  *
- * Its initials, set in the brand navy. The school supplied no logo file, and
- * inventing a crest for a real school would be worse than a monogram — when
- * one arrives this is the single place it replaces.
+ * `md` is the mark alone, the stacked blocks and the hand, for the
+ * sidebar, drawer and parent header beside the portal's name. `lg` is the
+ * whole logo with the school's name, for the sign-in, front and not-found
+ * pages. Both sit on a white tile: the logo was drawn for paper, and its grey
+ * lettering and brown hand fade into the dark theme's surface.
+ *
+ * Unoptimized because the files are already sized for their slot; the
+ * optimizer would add a server round trip and nothing else.
  */
 export function Crest({ size = "md" }: { size?: "md" | "lg" }) {
-  const dimensions = size === "lg" ? "size-12 text-lg rounded-xl" : "size-9 text-sm rounded-lg";
+  if (size === "lg") {
+    return (
+      <span className="block rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-[var(--border)]">
+        <Image
+          src="/logo.png"
+          alt="Self-Starters House Nursery and Primary School"
+          width={720}
+          height={331}
+          unoptimized
+          priority
+          className="h-auto w-64"
+        />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden
-      className={`flex shrink-0 items-center justify-center bg-[var(--brand)] font-bold text-[var(--brand-contrast)] ${dimensions}`}
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-[var(--border)]"
     >
-      SH
+      <Image
+        src="/logo-mark.png"
+        alt=""
+        width={89}
+        height={192}
+        unoptimized
+        className="h-7 w-auto"
+      />
     </span>
   );
 }

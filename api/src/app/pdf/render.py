@@ -19,6 +19,7 @@ template that summed a column, would be a second implementation of a rule
 living outside `services/` (CLAUDE.md rule 2).
 """
 
+import base64
 import datetime as dt
 import decimal
 import functools
@@ -95,6 +96,19 @@ def environment() -> jinja2.Environment:
     return env
 
 
+@functools.cache
+def logo_data_uri() -> str:
+    """The school's mark for the masthead, inlined (docs/DECISIONS.md D134).
+
+    A data URI rather than a file URL: the card is rendered from a string
+    with no base URL, and an inlined image can't go missing between the
+    template and the PDF. The same bytes every time, so §9's byte-identical
+    regeneration holds.
+    """
+    data = (TEMPLATES / "logo-mark.png").read_bytes()
+    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+
+
 def render_html(card: Any) -> str:
     """The card as HTML. Separated from the PDF step so it can be inspected.
 
@@ -113,7 +127,11 @@ def render_html(card: Any) -> str:
     # The primary card and the early-years report (D128) each name their own.
     name = getattr(card, "template", "card")
     stylesheet = markupsafe.Markup((TEMPLATES / f"{name}.css").read_text(encoding="utf-8"))
-    return environment().get_template(f"{name}.html").render(card=card, stylesheet=stylesheet)
+    return (
+        environment()
+        .get_template(f"{name}.html")
+        .render(card=card, stylesheet=stylesheet, logo=logo_data_uri())
+    )
 
 
 def render_pdf(card: Any) -> bytes:
