@@ -1272,7 +1272,7 @@ Structure, in order:
 
 1. **Header** — school name, logo, term and half-term title
 2. Date · Name of Pupil · Overall Percentage · Position · Class · Year/Session ·
-   No. in Class · House
+   No. in Class (House was dropped at the school's request, D135)
 3. **1. Attendance Record** — opened, present, absent, collected late
 4. **2. Health and Physical Growth** — height and weight, start and end of term
 5. **3. Cognitive Ability** — the score table, Marks Obtainable row at the top,

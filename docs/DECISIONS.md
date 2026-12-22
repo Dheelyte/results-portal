@@ -3228,3 +3228,36 @@ card's extracted text. The golden files gained only a blank line.
 Not changed: the colour scheme (A38's navy and gold) and the name the
 portal prints, "Self-Starters House Montessori School", although the logo
 reads "Self-Starters House Nursery and Primary School".
+
+## D135 — Report card fixes: the score table, the cache, grades and roll before approval, no House
+
+At the school's request, after checking printed cards:
+
+- **The score table's rows.** They were ordered by each subject's own
+  display order and name, so a group's subjects (English's) could be split up
+  by other subjects. The heading's cell spans the rows after its first child,
+  so every row inside that span that wasn't in the group took an extra cell
+  (Geography printed under CA TEST 1, its scores one column right), and a
+  child past the span lost its cell (printed in the heading's column). A
+  group's subjects now sit together where the heading's display order puts it
+  (`reportcard._grouped`), and a group's first row always opens the rail cell,
+  even if the heading's name can't be read.
+- **The cache.** `cards.card_pdf` stored a card under
+  `{admission}-{version}.pdf` with a version from `pdf_object_key`, which
+  nothing ever set, so the version was always 1 and **a card's first render
+  was served for good**. A card an admin checked before submission, approval
+  or publication went to parents with no No. in Class, grades or date, and
+  with any score corrected since still wrong. The version in §9's key is now
+  the first 12 hex digits of a SHA-256 of the card's HTML. The HTML is built
+  on every request and the PDF only for HTML not seen before; same data, same
+  file (§9), and a change is a new file with the old one kept (R13).
+  `Card.version` and `_next_version` are gone; `pdf_object_key` is unused.
+- **Grades before approval.** R4 says before approval a grade comes from the
+  active scale; the card printed an empty GRADES column instead. Rows not yet
+  approved now print the active scale's letter for their stored average;
+  approved rows keep their snapshot (rule 6).
+- **No. in Class before submission** is the class's roll, as the progress page
+  counts it. Submission still records the figure, and that is what prints
+  after.
+- **House** is no longer printed on the card or the parent's on-screen card.
+  The data and the staff review page keep it.

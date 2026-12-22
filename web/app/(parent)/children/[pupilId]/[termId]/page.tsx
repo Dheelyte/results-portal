@@ -224,7 +224,6 @@ export default async function ReportPage({
         <Entry label="Class" value={card.class_name} />
         <Entry label="Year/Session" value={card.session_name} />
         <Entry label="No. in Class" value={card.no_in_class} />
-        <Entry label="House" value={card.house_name} />
       </dl>
 
       <section>

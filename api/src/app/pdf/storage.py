@@ -39,8 +39,9 @@ def safe(part: str) -> str:
     return cleaned or "unknown"
 
 
-def object_key(*, session_name: str, term: str, admission_number: str, version: int) -> str:
-    """§9's key, exactly: reports/{session}/{term}/{admission}-{version}.pdf."""
+def object_key(*, session_name: str, term: str, admission_number: str, version: str) -> str:
+    """§9's key: reports/{session}/{term}/{admission}-{version}.pdf, where the
+    version is a fingerprint of the card's content (docs/DECISIONS.md D135)."""
     return f"reports/{safe(session_name)}/{safe(term)}/{safe(admission_number)}-{version}.pdf"
 
 

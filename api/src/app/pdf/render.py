@@ -143,6 +143,13 @@ def render_pdf(card: Any) -> bytes:
     """
     os.environ.setdefault("SOURCE_DATE_EPOCH", REPRODUCIBLE_EPOCH)
 
+    return pdf_from_html(render_html(card))
+
+
+def pdf_from_html(html: str) -> bytes:
+    """The PDF step alone, for a caller that already has the card's HTML."""
+    os.environ.setdefault("SOURCE_DATE_EPOCH", REPRODUCIBLE_EPOCH)
+
     from weasyprint import HTML
 
-    return HTML(string=render_html(card)).write_pdf()
+    return HTML(string=html).write_pdf()

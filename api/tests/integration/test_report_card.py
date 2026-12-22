@@ -18,10 +18,12 @@ Regenerate them deliberately, never automatically:
 import datetime as dt
 import io
 import pathlib
+import re
 from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -777,8 +779,68 @@ async def test_the_object_key_is_the_one_section_nine_specifies(session, card_wo
     )
 
     assert stored.key.startswith("reports/2026-2027/")
-    assert stored.key.endswith("SSHMS-2026-001-1.pdf")
+    # The version is a fingerprint of the card's content (D135).
+    assert re.search(r"/SSHMS-2026-001-[0-9a-f]{12}\.pdf$", stored.key), stored.key
     assert "first-half" in stored.key
+
+
+async def test_a_changed_card_is_a_new_file_and_the_old_one_is_kept(session, card_world) -> None:
+    """D135: a counter nobody advanced served a card's first render for good,
+    so a card checked before a correction, or before publication, never
+    changed. Now what the card says is the key: a change is a new file, and
+    the one a parent may already hold stays (R13)."""
+
+    async def render_card() -> cards.StoredCard:
+        return await cards.card_pdf(
+            session,
+            card_world.admin,
+            pupil_id=card_world.pupil.id,
+            term_id=card_world.term.id,
+            half=TermHalf.FIRST_HALF,
+        )
+
+    before = await render_card()
+    report = await session.scalar(
+        select(TermReport).where(TermReport.pupil_id == card_world.pupil.id)
+    )
+    report.head_teacher_remark = "A corrected remark."
+    await session.commit()
+
+    after = await render_card()
+
+    assert after.generated is True
+    assert after.key != before.key
+    assert b"A corrected remark." not in before.content
+    assert cards.store().get(before.key) == before.content
+
+
+async def test_before_approval_the_card_grades_from_the_active_scale_and_counts_the_roll(
+    session, card_world
+) -> None:
+    """R4: "resolved from the active scale before approval". And No. in Class,
+    which submission records, is the class's roll until then."""
+    mine = select(ResultEntry).where(ResultEntry.pupil_id == card_world.pupil.id)
+    entries = (await session.execute(mine)).scalars().all()
+    for entry in entries:
+        entry.grade_letter = None
+    report = await session.scalar(
+        select(TermReport).where(TermReport.pupil_id == card_world.pupil.id)
+    )
+    report.no_in_class = None
+    await session.commit()
+
+    card = await reportcard.build(
+        session,
+        card_world.admin,
+        pupil_id=card_world.pupil.id,
+        term_id=card_world.term.id,
+        half=TermHalf.FIRST_HALF,
+    )
+
+    grades = {line.name: line.grade for line in card.lines}
+    # 81.25, 71.25 and 88.75 on the seven-band scale.
+    assert grades == {"LANGUAGE ARTS": "A", "STRUCTURE": "B+", "MATHEMATICS": "A"}
+    assert card.no_in_class == 1
 
 
 def _table_boxes(html: str) -> dict[str, tuple[float, float]]:

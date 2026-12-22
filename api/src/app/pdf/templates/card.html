@@ -49,7 +49,6 @@
         <p><span class="label">Date:</span> <span class="value">{{ card.date | date }}</span></p>
         <p><span class="label">Position (In grades):</span> <span class="value">{{ card.position_text | blank }}</span></p>
         <p><span class="label">Year/Session:</span> <span class="value">{{ card.session_name }}</span></p>
-        <p><span class="label">House:</span> <span class="value">{{ card.house_name | blank }}</span></p>
       </div>
     </section>
 
@@ -115,12 +114,12 @@
 
           {% for line in card.lines %}
             <tr>
-              {% if line.group_name %}
+              {% if line.starts_group %}
                 {# The spanning heading: upright letters, one per row, exactly
                    as the paper prints it. R7 keeps the heading out of
                    class_subjects, so it is drawn from its children. #}
                 <th class="group-rail" rowspan="{{ line.group_size }}">
-                  {% for letter in line.group_name %}{{ letter }}<br />{% endfor %}
+                  {% for letter in line.group_name or "" %}{{ letter }}<br />{% endfor %}
                 </th>
               {% elif not line.in_group %}
                 <th class="group-rail"></th>

@@ -59,7 +59,7 @@ from app.models import (
     TermReport,
     User,
 )
-from app.services import cumulative, early_years, marks, narrative
+from app.services import cumulative, early_years, grading, marks, narrative, results
 from app.services.errors import Conflict, NotFound
 from app.services.support import all_of, one_or_404, rows_of
 
@@ -110,6 +110,10 @@ class SubjectLine:
     # True for every row inside a group, including the first. Rows after the
     # first emit no rail cell at all — the first row's rowspan covers them.
     in_group: bool
+    # The group's first row, which draws the rail cell whether or not the
+    # heading's name could be read. Without it the row would draw no cell
+    # and every column after it would slide one to the left.
+    starts_group: bool
     values: dict[str, decimal.Decimal | None]
     # Keyed by the printed column label: "2ND TERM AVE." and so on.
     cumulative: dict[str, decimal.Decimal | None]
@@ -163,9 +167,6 @@ class Card:
     head_teacher_remark: str | None
     promotion_decision: str | None
     return_date: dt.date | None
-
-    # For the object key (§9) and the filename.
-    version: int
 
     # Which template prints it (`app/pdf/templates/<template>.html`).
     template: str = "card"
@@ -262,7 +263,13 @@ async def build(
     maxima = await _maxima(db, actor, period_id=period.id, class_id=klass.id)
     columns = list(PRINTED_COLUMNS[half])
 
-    lines = _subject_lines(rows, headings=headings, prior=prior, prior_terms=prior_terms)
+    lines = _subject_lines(
+        rows,
+        headings=headings,
+        prior=prior,
+        prior_terms=prior_terms,
+        bands=await _active_bands(db, actor, rows),
+    )
 
     attendance = await db.scalar(
         scope.scoped_attendance(actor).where(
@@ -286,7 +293,11 @@ async def build(
         position_text=report.position_text,
         class_name=klass.name,
         session_name=session_name or "",
-        no_in_class=report.no_in_class,
+        no_in_class=(
+            report.no_in_class
+            if report.no_in_class is not None
+            else await _roll_size(db, actor, class_id=klass.id, term=term)
+        ),
         house_name=house,
         times_school_opened=term.times_school_opened,
         times_present=attendance.times_present if attendance else None,
@@ -307,7 +318,6 @@ async def build(
         head_teacher_remark=report.head_teacher_remark,
         promotion_decision=report.promotion_decision,
         return_date=_return_date(term),
-        version=1 if report.pdf_object_key is None else _next_version(report.pdf_object_key),
     )
 
 
@@ -357,6 +367,7 @@ def _subject_lines(
     headings: dict[uuid.UUID, Subject],
     prior: dict[uuid.UUID, dict[TermNumber, decimal.Decimal]],
     prior_terms: Sequence[TermNumber],
+    bands: Sequence[GradeBand] = (),
 ) -> list[SubjectLine]:
     """One line per scored subject, with the group heading on its first row.
 
@@ -365,6 +376,8 @@ def _subject_lines(
     `group_name`/`group_size` pair tells the template where to start the
     spanning cell and how far to take it.
     """
+    rows = _grouped(rows, headings)
+
     group_counts: dict[uuid.UUID, int] = {}
     for _, subject in rows:
         if subject.parent_subject_id:
@@ -403,12 +416,87 @@ def _subject_lines(
                 ),
                 group_size=group_counts.get(parent, 0) if starts_group else 0,
                 in_group=bool(parent),
+                starts_group=starts_group,
                 values=values,
                 cumulative=cumulative_values,
-                grade=entry.grade_letter,
+                # R4: the letter snapshotted at approval, or, before it, the
+                # active scale's for the stored average.
+                grade=entry.grade_letter or _band_letter(entry.period_average, bands),
             )
         )
     return lines
+
+
+async def _active_bands(
+    db: AsyncSession, actor: User, rows: Sequence[tuple[ResultEntry, Subject]]
+) -> Sequence[GradeBand]:
+    """The active scale's bands, when some row has no snapshotted letter yet.
+
+    R4: "resolved from the active scale before approval, from the snapshotted
+    scale after it". Before approval no letter is stored, so a card checked
+    then printed an empty GRADES column. Rows already approved keep their own
+    letter; these bands are only for the rest (rule 6).
+    """
+    if all(entry.grade_letter for entry, _ in rows):
+        return []
+    scale = await grading.active_scale(db, actor)
+    return await grading.bands_of(db, actor, scale.id) if scale is not None else []
+
+
+def _band_letter(average: decimal.Decimal | None, bands: Sequence[GradeBand]) -> str | None:
+    band = grading.band_for(average, bands)
+    return band.letter if band is not None else None
+
+
+async def _roll_size(db: AsyncSession, actor: User, *, class_id: uuid.UUID, term: Term) -> int:
+    """No. in Class before submission records it (submission._ensure_reports).
+
+    The same roll the class's progress page counts. Only staff reach a card
+    before submission; a parent's card is published, so it carries the
+    figure recorded then.
+    """
+    pupils = await results.pupils_of(
+        db, actor, class_id=class_id, academic_session_id=term.academic_session_id
+    )
+    return len(pupils)
+
+
+def _grouped(
+    rows: Sequence[tuple[ResultEntry, Subject]], headings: dict[uuid.UUID, Subject]
+) -> list[tuple[ResultEntry, Subject]]:
+    """The rows in card order, **a group's subjects together**.
+
+    The query orders by each subject's own display order and name, which is
+    right for a subject on its own and wrong for a group: nothing keeps
+    English's five children next to one another. The heading's cell spans
+    the rows that follow its first child, so a child sorted away from its
+    siblings pushed every column of the rows in between one cell right, and
+    left the stray child one cell left.
+
+    A group sits where its heading's display order puts it (or its first
+    child's, if the heading can't be read), its children in their own order
+    beneath it.
+    """
+    anchors: dict[uuid.UUID, tuple[int, str]] = {}
+    for _, subject in rows:
+        parent = subject.parent_subject_id
+        if parent is None:
+            continue
+        heading = headings.get(parent)
+        own = (subject.display_order, subject.name)
+        if heading is not None:
+            anchors[parent] = (heading.display_order, heading.name)
+        elif parent not in anchors or own < anchors[parent]:
+            anchors[parent] = own
+
+    def key(row: tuple[ResultEntry, Subject]) -> tuple:
+        subject = row[1]
+        own = (subject.display_order, subject.name)
+        if subject.parent_subject_id is None:
+            return (*own, 0, 0, "")
+        return (*anchors[subject.parent_subject_id], 1, *own)
+
+    return sorted(rows, key=key)
 
 
 def _grand_total(
@@ -548,16 +636,6 @@ def _return_date(term: Term) -> dt.date | None:
     return term.ends_on
 
 
-def _next_version(object_key: str) -> int:
-    """R13 keeps the previous PDF: a new one gets the next version number."""
-    stem = object_key.rsplit("/", 1)[-1].removesuffix(".pdf")
-    _, _, suffix = stem.rpartition("-")
-    try:
-        return int(suffix) + 1
-    except ValueError:  # pragma: no cover - a key we did not write
-        return 1
-
-
 # ---------------------------------------------------------------------------
 # The early-years progress report (docs/DECISIONS.md D128)
 # ---------------------------------------------------------------------------
@@ -607,7 +685,6 @@ class EarlyYearsCard:
     date: dt.date | None
     dominance: str | None
     sections: list[FormSection]
-    version: int
     term_slug: str
     template: str = "progress"
 
@@ -684,7 +761,6 @@ async def build_early_years(
         date=report.published_at.date() if report.published_at else None,
         dominance=early_years.DOMINANCE_LABELS.get(report.dominance) if report.dominance else None,
         sections=await _form(db, actor, pupil_id=pupil_id, term_id=term.id),
-        version=1 if report.pdf_object_key is None else _next_version(report.pdf_object_key),
         term_slug=f"progress-{term.number.value}-term",
     )
 

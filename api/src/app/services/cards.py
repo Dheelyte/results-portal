@@ -12,6 +12,7 @@ results".
 """
 
 import datetime as dt
+import hashlib
 import logging
 import uuid
 from dataclasses import dataclass
@@ -40,6 +41,9 @@ logger = logging.getLogger(__name__)
 # in the log when a real one is not.
 SIZE_BUDGET_BYTES = 300 * 1024
 
+# Of a SHA-256 of the card's HTML: 48 bits, ample for one pupil's term.
+FINGERPRINT_LENGTH = 12
+
 
 @dataclass(frozen=True)
 class StoredCard:
@@ -63,11 +67,19 @@ async def card_pdf(
 ) -> StoredCard:
     """The card, from the cache or freshly rendered.
 
-    `force` is R13's path: a corrected score means the stored artifact is
-    wrong, and the new one is written under the next version so the one the
-    parent already has is retained (§9, R13).
+    The cache is keyed on what the card says, not on a counter (D135). The
+    card is rendered to HTML on every request, which takes milliseconds, and
+    to PDF only when that HTML hasn't been seen before. Same data, same file
+    (§9's byte-identical regeneration). A corrected score, a publication date
+    or a new layout makes a new file, and the old one is kept (R13). The
+    counter this replaced was never advanced, so the first render of a card
+    (often an admin's check before publication) was served for good.
+
+    `force` re-renders a card whose stored file is suspect.
     """
     card = await reportcard.build_for(db, actor, pupil_id=pupil_id, term_id=term_id, half=half)
+    html = render.render_html(card)
+    fingerprint = hashlib.sha256(html.encode("utf-8")).hexdigest()[:FINGERPRINT_LENGTH]
 
     key = storage.object_key(
         session_name=card.session_name,
@@ -79,7 +91,7 @@ async def card_pdf(
         ),
         # Without an admission number (D124), the pupil's id names the file.
         admission_number=card.admission_number or str(pupil_id),
-        version=card.version,
+        version=fingerprint,
     )
 
     keeper = store()
@@ -88,7 +100,7 @@ async def card_pdf(
         if existing is not None:
             return StoredCard(key=key, content=existing, generated=False)
 
-    content = render.render_pdf(card)
+    content = render.pdf_from_html(html)
     if len(content) > SIZE_BUDGET_BYTES:
         # §9 sets the budget; exceeding it is a layout problem, not a reason
         # to withhold a parent's card.
