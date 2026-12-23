@@ -10309,7 +10309,7 @@
         ]
       },
       "put": {
-        "description": "Replace the whole set of subjects this class is taught.\n\nA group heading is refused (R7) \u2014 English prints as a heading over its\nfive sub-subjects and carries no scores of its own. A subject that already\nhas scores entered cannot be removed; retire it instead, so the record\nsurvives.",
+        "description": "Replace the whole set of subjects this class is taught.\n\nA group heading is refused (R7) \u2014 English prints as a heading over its\nfive sub-subjects and carries no scores of its own. A subject that already\nhas a score entered, or rows in a submitted or approved term, cannot be\nremoved; blank rows left by the grid's autosave go with it (D136).",
         "operationId": "set_class_subjects_api_v1_classes__class_id__subjects_put",
         "parameters": [
           {

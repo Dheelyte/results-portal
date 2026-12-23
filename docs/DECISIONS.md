@@ -3261,3 +3261,20 @@ At the school's request, after checking printed cards:
   after.
 - **House** is no longer printed on the card or the parent's on-screen card.
   The data and the staff review page keep it.
+
+### D136 — A subject with only blank rows can be removed from a class
+
+Narrows D44. Removing Arabic from Primary 1 was refused with "Scores have
+already been entered" when none had been: the score grid's autosave writes a
+row per pupil as soon as a sheet is saved, blank or not, and D44 refused on
+any row. Its advice, retire the subject, didn't help either: retiring only
+stops a subject being offered to more classes, school-wide, and leaves it on
+the classes that already have it.
+
+`subjects.set_class_subjects` now refuses only when a row holds a score
+(any score column, the retired CA Test 4 and 5 included) or when a term
+with rows for that subject is no longer open to teachers (submitted or
+approved), since those sheets must stay as the head teacher reviewed them.
+Otherwise the blank rows are deleted with the offering. When scores do
+exist, the message says to clear them on the score sheet first instead of
+suggesting retirement.

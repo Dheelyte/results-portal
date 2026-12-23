@@ -219,8 +219,8 @@ async def set_class_subjects(
 
     A group heading is refused (R7) — English prints as a heading over its
     five sub-subjects and carries no scores of its own. A subject that already
-    has scores entered cannot be removed; retire it instead, so the record
-    survives.
+    has a score entered, or rows in a submitted or approved term, cannot be
+    removed; blank rows left by the grid's autosave go with it (D136).
     """
     records = await subjects_service.set_class_subjects(
         db,

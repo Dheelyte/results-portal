@@ -9,6 +9,7 @@ class. §4.3 says to enforce it in the service layer and test it.
 from decimal import Decimal
 
 from httpx import AsyncClient
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import ResultEntry, TermHalf, UserRole
@@ -301,7 +302,78 @@ async def test_a_subject_with_scores_cannot_be_removed_from_a_class(
     assert response.status_code == 409
     detail = response.json()["detail"]
     assert "Scores have already been entered" in detail
-    assert "Retire the subject instead" in detail
+    assert "Clear those scores" in detail
+
+
+async def _blank_rows(session: AsyncSession, world) -> None:
+    """What the grid's autosave leaves when a sheet was only opened."""
+    from app.models import AssessmentPeriod
+
+    period = AssessmentPeriod(
+        school_id=world.school.id, term_id=world.term.id, half=TermHalf.FIRST_HALF
+    )
+    session.add(period)
+    await session.flush()
+    for pupil in ("ada", "chidi"):
+        session.add(
+            ResultEntry(
+                school_id=world.school.id,
+                assessment_period_id=period.id,
+                pupil_id=world.pupils[pupil].id,
+                class_subject_id=world.maths_4a.id,
+            )
+        )
+    await session.flush()
+
+
+async def test_a_subject_with_only_blank_rows_can_be_removed_from_a_class(
+    client: AsyncClient, admin_headers, world, session: AsyncSession
+) -> None:
+    """D136: rows with no score record nothing, so they go with the offering."""
+    await _blank_rows(session, world)
+    await session.commit()
+
+    response = await client.put(
+        f"{CLASSES}/{world.class_4a.id}/subjects",
+        headers=admin_headers,
+        json={"subject_ids": [str(world.french_4a.subject_id)]},
+    )
+
+    assert response.status_code == 200, response.text
+    assert [item["subject_id"] for item in response.json()] == [str(world.french_4a.subject_id)]
+    left = await session.scalar(
+        select(func.count())
+        .select_from(ResultEntry)
+        .where(ResultEntry.class_subject_id == world.maths_4a.id)
+    )
+    assert left == 0
+
+
+async def test_a_subject_in_a_submitted_term_cannot_be_removed_even_if_blank(
+    client: AsyncClient, admin_headers, world, session: AsyncSession
+) -> None:
+    """D136: a submitted class's sheets stay as the head teacher reviewed them."""
+    from app.models import ClassTermState, ClassTermStatus
+
+    await _blank_rows(session, world)
+    session.add(
+        ClassTermStatus(
+            school_id=world.school.id,
+            class_id=world.class_4a.id,
+            term_id=world.term.id,
+            state=ClassTermState.SUBMITTED,
+        )
+    )
+    await session.commit()
+
+    response = await client.put(
+        f"{CLASSES}/{world.class_4a.id}/subjects",
+        headers=admin_headers,
+        json={"subject_ids": []},
+    )
+
+    assert response.status_code == 409
+    assert "has been submitted" in response.json()["detail"]
 
 
 async def test_offering_subjects_needs_a_current_session(

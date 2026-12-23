@@ -12,11 +12,12 @@ import logging
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.authz import policy, scope
 from app.models import (
+    AssessmentPeriod,
     AuditAction,
     Class,
     ClassSubject,
@@ -29,7 +30,7 @@ from app.models import (
     TeachingAssignment,
     User,
 )
-from app.services import academic, audit, narrative
+from app.services import academic, audit, marks, narrative, workflow
 from app.services.errors import Conflict, Invalid
 from app.services.removal import Dependent, refuse_if_in_use
 from app.services.support import all_of, integrity_guard, one_or_404
@@ -303,16 +304,11 @@ async def set_class_subjects(
     for subject_id, row in existing.items():
         if subject_id in subjects:
             continue
-        if await _has_result_entries(db, row.id):
-            name = await db.scalar(
-                scope.scoped_subjects(actor)
-                .with_only_columns(Subject.name)
-                .where(Subject.id == subject_id)
-            )
-            raise Conflict(
-                f"Scores have already been entered for {name} in {klass.name}, so it "
-                "cannot be removed. Retire the subject instead to keep the record."
-            )
+        await _refuse_if_scored_or_locked(db, actor, row, klass)
+        # Rows with no score in them are what the grid's autosave leaves when a
+        # sheet was only opened. They record nothing, so they go with the
+        # offering (D136).
+        await db.execute(delete(ResultEntry).where(ResultEntry.class_subject_id == row.id))
         await db.delete(row)
 
     for position, subject_id in enumerate(wanted):
@@ -349,9 +345,49 @@ async def set_class_subjects(
     return await list_class_subjects(db, actor, class_id, academic_session_id=session_id)
 
 
-async def _has_result_entries(db: AsyncSession, class_subject_id: uuid.UUID) -> bool:
-    return bool(
-        await db.scalar(select(exists().where(ResultEntry.class_subject_id == class_subject_id)))
+_SCORE_COLUMNS = (*marks.ALL_COLUMNS, *marks.RETIRED_COLUMNS)
+
+
+async def _refuse_if_scored_or_locked(
+    db: AsyncSession, actor: User, row: ClassSubject, klass: Class
+) -> None:
+    """D44, narrowed by D136: an offering may be dropped unless a score is
+    entered against it, or a term it has rows in is no longer open to
+    teachers (submitted or approved), whose sheets must stay as reviewed."""
+    entries = ResultEntry.class_subject_id == row.id
+    scored = await db.scalar(
+        select(
+            exists().where(
+                entries, or_(*(getattr(ResultEntry, c).is_not(None) for c in _SCORE_COLUMNS))
+            )
+        )
+    )
+    if scored:
+        name = await _subject_name(db, actor, row.subject_id)
+        raise Conflict(
+            f"Scores have already been entered for {name} in {klass.name}, so it "
+            "cannot be removed. Clear those scores on the score sheet first, "
+            "then remove it."
+        )
+    term_ids = await db.scalars(
+        select(AssessmentPeriod.term_id)
+        .join(ResultEntry, ResultEntry.assessment_period_id == AssessmentPeriod.id)
+        .where(entries)
+        .distinct()
+    )
+    for term_id in term_ids.all():
+        state = await workflow.state_of(db, actor, class_id=klass.id, term_id=term_id)
+        if not workflow.teacher_may_edit(state):
+            name = await _subject_name(db, actor, row.subject_id)
+            raise Conflict(
+                f"{klass.name} has been {state.value} for a term that includes "
+                f"{name}, so it cannot be removed."
+            )
+
+
+async def _subject_name(db: AsyncSession, actor: User, subject_id: uuid.UUID) -> str | None:
+    return await db.scalar(
+        scope.scoped_subjects(actor).with_only_columns(Subject.name).where(Subject.id == subject_id)
     )
 
 
