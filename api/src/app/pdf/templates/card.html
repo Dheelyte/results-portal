@@ -176,10 +176,20 @@
         {% endif %}
       </dl>
 
-      <p class="signatures">
-        Class Teacher&rsquo;s Signature: __________________
-        &nbsp;&nbsp; Head Teacher&rsquo;s Signature: __________________
-      </p>
+      {# The signatures frozen at approval, or a blank line where there is
+         none (D143). #}
+      <table class="signed">
+        <tr>
+          <td>
+            Class Teacher&rsquo;s Signature:
+            <span class="slot">{% if card.class_teacher_signature %}<img src="{{ card.class_teacher_signature }}" alt="">{% endif %}</span>
+          </td>
+          <td>
+            Head Teacher&rsquo;s Signature:
+            <span class="slot">{% if card.head_teacher_signature %}<img src="{{ card.head_teacher_signature }}" alt="">{% endif %}</span>
+          </td>
+        </tr>
+      </table>
       <p class="signatures">
         Parent&rsquo;s Name: __________________
         &nbsp;&nbsp; Signature: __________________

@@ -780,8 +780,26 @@ CREATE TABLE class_term_status (
   submitted_at timestamptz, submitted_by uuid REFERENCES users(id),
   reviewed_at  timestamptz, reviewed_by  uuid REFERENCES users(id),
   return_note  text,
+  -- The card signatures frozen at approval (D143, migration 0013).
+  class_teacher_signature_id uuid REFERENCES signatures(id),
+  head_teacher_signature_id  uuid REFERENCES signatures(id),
   UNIQUE (class_id, term_id)
 );
+
+-- A member of staff's signature for the card, uploaded by an admin (D143).
+-- A new upload supersedes rather than replaces, so an approved class keeps
+-- pointing at the one it was approved with.
+CREATE TABLE signatures (
+  id            uuid PRIMARY KEY,
+  school_id     uuid NOT NULL REFERENCES schools(id),
+  user_id       uuid NOT NULL REFERENCES users(id),
+  image         bytea NOT NULL,   -- cleaned PNG, transparent paper
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  created_by    uuid REFERENCES users(id),
+  superseded_at timestamptz
+);
+CREATE UNIQUE INDEX uq_signatures_one_current ON signatures (user_id)
+  WHERE superseded_at IS NULL;
 
 CREATE TYPE publication_state AS ENUM ('draft','published','withheld');
 

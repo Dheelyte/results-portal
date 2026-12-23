@@ -601,6 +601,29 @@ docker compose exec api python -m app.recompute_averages --approved-first-half
 It moves approved **first-half** rows only, and clears their grade, which
 the first-half card no longer prints. Second-half rows are never touched.
 
+### The signatures are missing from a card
+
+The class teacher's and head teacher's signatures are uploaded by an admin
+under *Accounts → (the person) → Signature*. A class's cards print the ones
+in use **when it was approved** (D143), so check, in order:
+
+- the person has a signature uploaded;
+- they are the class's **lead** class teacher (an assistant's never prints),
+  or the school's active head teacher account;
+- the class was approved *after* the signature was uploaded.
+
+A class approved before any signature existed prints blank lines. To give
+the current term's approved classes the signatures uploaded since:
+
+```bash
+docker compose exec api python -m app.sign_approved --dry-run
+docker compose exec api python -m app.sign_approved
+```
+
+It only fills a class with no signature frozen at all, so it never changes
+one approved since, and a second run does nothing. `--term <id>` names a
+term other than the current one.
+
 ### `/readyz` returns 503
 
 The database is unreachable. The body names no connection detail on purpose

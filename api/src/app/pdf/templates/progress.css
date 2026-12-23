@@ -156,6 +156,17 @@ body {
   text-align: center;
 }
 
+.signatures .mark {
+  display: block;
+  height: 12mm;
+}
+
+.signatures .mark img {
+  height: 11mm;
+  max-width: 100%;
+  object-fit: contain;
+}
+
 .signatures .line {
   display: block;
   border-top: 0.6pt solid #000;

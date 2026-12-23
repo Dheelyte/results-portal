@@ -8,7 +8,8 @@
  * page — attaching the wrong child is the one mistake on these screens that
  * shows another family's results to a stranger.
  *
- * Its own route since the redesign (D104).
+ * Its own route since the redesign (D104). For a member of staff, the page
+ * holds their report-card signature instead (D143).
  */
 
 import { Link2, UsersRound } from "lucide-react";
@@ -30,6 +31,7 @@ import {
   SkeletonTable,
   Table,
 } from "@/components/ui";
+import { SignaturePanel } from "@/components/signature-panel";
 import { useAdminApi } from "@/lib/api/use-admin";
 import { pupilName, ROLE_LABELS } from "@/lib/format";
 import { useAction, useResource } from "@/lib/use-async";
@@ -110,10 +112,8 @@ export default function ParentChildrenPage() {
       />
 
       {parent.role !== "parent" ? (
-        <Notice tone="info">
-          Only a parent account has children attached to it. This one is a{" "}
-          {(ROLE_LABELS[parent.role] ?? parent.role).toLowerCase()}.
-        </Notice>
+        // A member of staff: their signature for the report card (D143).
+        <SignaturePanel api={api} userId={userId} />
       ) : (
         <>
           <Panel

@@ -36,6 +36,7 @@ from app.models.narrative import (
 from app.models.people import GuardianPupil, House, Pupil
 from app.models.result import MarksObtainable, ResultEntry
 from app.models.school import School
+from app.models.signature import Signature
 from app.models.subject import ClassSubject, ClassTeacher, Subject, TeachingAssignment
 from app.models.user import LoginAttempt, RefreshToken, User, UserRole, user_role_enum
 from app.models.wellbeing import AttendanceRecord, GrowthRecord
@@ -81,6 +82,7 @@ __all__ = [
     "RefreshToken",
     "ResultEntry",
     "School",
+    "Signature",
     "Score",
     "Subject",
     "TeachingAssignment",

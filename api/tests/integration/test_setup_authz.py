@@ -119,6 +119,10 @@ SETUP_ENDPOINTS: list[tuple[str, str, dict | None]] = [
     ("DELETE", f"/users/{ANY_ID}", None),
     ("POST", f"/users/{ANY_ID}/approve", None),
     ("POST", f"/users/{ANY_ID}/reject", None),
+    # Card signatures (D143).
+    ("GET", f"/users/{ANY_ID}/signature", None),
+    ("PUT", f"/users/{ANY_ID}/signature", {"image": "aGk="}),
+    ("DELETE", f"/users/{ANY_ID}/signature", None),
     ("DELETE", f"/grading-scales/{ANY_ID}", None),
     ("DELETE", f"/narrative-sections/{ANY_ID}", None),
     ("PATCH", f"/comment-bank/{ANY_ID}", {"text": "Steady."}),

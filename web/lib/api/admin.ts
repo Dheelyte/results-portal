@@ -20,6 +20,7 @@ export type Pupil = Schemas["PupilRead"];
 export type PupilPage = Schemas["PupilPageRead"];
 export type Account = Schemas["AccountRead"];
 export type CreatedAccount = Schemas["CreatedAccountRead"];
+export type Signature = Schemas["SignatureRead"];
 export type GradingScale = Schemas["GradingScaleRead"];
 export type NarrativeSection = Schemas["NarrativeSectionRead"];
 /** The primary card or the early-years progress report (D128). */
@@ -208,6 +209,13 @@ export function adminApi(token: string) {
     deleteUser: (id: string) => remove(`/users/${id}`),
     resetPassword: (id: string) =>
       send<CreatedAccount>("POST", `/users/${id}/reset-password`),
+
+    /* The signature printed on report cards (D143). `image` is a base64
+       picture or data: URL; the API cleans it. */
+    signature: (id: string) => get<Signature | null>(`/users/${id}/signature`),
+    setSignature: (id: string, image: string) =>
+      send<Signature>("PUT", `/users/${id}/signature`, { image }),
+    removeSignature: (id: string) => remove(`/users/${id}/signature`),
 
     children: (guardianId: string) => get<Pupil[]>(`/guardians/${guardianId}/children`),
     linkChildren: (guardianId: string, body: Schemas["GuardianChildrenSave"]) =>

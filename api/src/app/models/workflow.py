@@ -98,6 +98,13 @@ class ClassTermStatus(Base):
     # Why the head teacher sent it back. "Cannot submit" with no explanation
     # generates support calls every term (R10).
     return_note: Mapped[str | None] = mapped_column(Text)
+    # The signatures in use when the class was approved, frozen so a published
+    # card never changes (D143). Null before approval, and for a class
+    # approved before signatures existed or with no signature uploaded.
+    class_teacher_signature_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("signatures.id")
+    )
+    head_teacher_signature_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("signatures.id"))
 
     def __repr__(self) -> str:
         return f"<ClassTermStatus class={self.class_id} {self.state.value}>"

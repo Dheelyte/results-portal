@@ -59,7 +59,7 @@ from app.models import (
     TermReport,
     User,
 )
-from app.services import cumulative, early_years, grading, marks, narrative, results
+from app.services import cumulative, early_years, grading, marks, narrative, results, signatures
 from app.services.errors import Conflict, NotFound
 from app.services.support import all_of, one_or_404, rows_of
 
@@ -169,6 +169,11 @@ class Card:
     head_teacher_remark: str | None
     promotion_decision: str | None
     return_date: dt.date | None
+
+    # The class teacher's and head teacher's signatures, as data URIs, or
+    # None for a blank line (D143).
+    class_teacher_signature: str | None = None
+    head_teacher_signature: str | None = None
 
     # Which template prints it (`app/pdf/templates/<template>.html`).
     template: str = "card"
@@ -286,6 +291,10 @@ async def build(
         )
     )
 
+    class_teacher_signature, head_teacher_signature = await signatures.for_card(
+        db, actor.school_id, class_id=klass.id, term=term
+    )
+
     return Card(
         school_name=await _school_name(db, actor),
         title=f"CONTINUOUS ASSESSMENT FOR {TERM_NAMES.get(term.number, '')} TERM",
@@ -323,6 +332,8 @@ async def build(
         head_teacher_remark=report.head_teacher_remark,
         promotion_decision=report.promotion_decision,
         return_date=_return_date(term),
+        class_teacher_signature=class_teacher_signature,
+        head_teacher_signature=head_teacher_signature,
     )
 
 
@@ -714,6 +725,9 @@ class EarlyYearsCard:
     dominance: str | None
     sections: list[FormSection]
     term_slug: str
+    # As `Card`'s (D143).
+    class_teacher_signature: str | None = None
+    head_teacher_signature: str | None = None
     template: str = "progress"
 
 
@@ -773,6 +787,9 @@ async def build_early_years(
     )
 
     term_name = TERM_NAMES.get(term.number, "")
+    class_teacher_signature, head_teacher_signature = await signatures.for_card(
+        db, actor.school_id, class_id=klass.id, term=term
+    )
     return EarlyYearsCard(
         school_name=await _school_name(db, actor),
         title=EARLY_YEARS_TITLE,
@@ -790,6 +807,8 @@ async def build_early_years(
         dominance=early_years.DOMINANCE_LABELS.get(report.dominance) if report.dominance else None,
         sections=await _form(db, actor, pupil_id=pupil_id, term_id=term.id),
         term_slug=f"progress-{term.number.value}-term",
+        class_teacher_signature=class_teacher_signature,
+        head_teacher_signature=head_teacher_signature,
     )
 
 

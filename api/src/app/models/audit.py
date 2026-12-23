@@ -74,6 +74,9 @@ class AuditAction(str):
     PUPIL_APPROVED = "pupil.approved"
     USER_REGISTERED = "user.registered"  # a parent signing themselves up (D126)
     USER_APPROVED = "user.approved"
+    # An admin setting or removing a member of staff's card signature (D143).
+    SIGNATURE_SET = "signature.set"
+    SIGNATURE_REMOVED = "signature.removed"
     CLASS_UPDATED = "class.updated"
     CLASS_DELETED = "class.deleted"
     HOUSE_UPDATED = "house.updated"

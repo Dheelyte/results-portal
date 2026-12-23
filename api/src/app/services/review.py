@@ -60,7 +60,7 @@ from app.models import (
     TermReport,
     User,
 )
-from app.services import audit, grading, narrative, results, workflow
+from app.services import audit, grading, narrative, results, signatures, workflow
 from app.services.errors import Conflict, RowErrors
 from app.services.support import all_of, has_text, one_or_404, rows_of
 
@@ -647,7 +647,7 @@ async def approve(
     else:
         snapshot = await _snapshot_grades(db, actor, review=review)
 
-    await workflow.transition(
+    status = await workflow.transition(
         db,
         actor,
         class_id=class_id,
@@ -656,6 +656,10 @@ async def approve(
         action=AuditAction.CLASS_APPROVED,
         ip_address=ip_address,
         user_agent=user_agent,
+    )
+    # The signatures these cards print, frozen with the grades (D143).
+    await signatures.freeze_for_class(
+        db, status, academic_session_id=review.term.academic_session_id
     )
 
     if early:

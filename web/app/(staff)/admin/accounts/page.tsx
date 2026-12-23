@@ -222,11 +222,10 @@ export default function AccountsPage() {
                       >
                         Reset password
                       </Button>
-                      {account.role === "parent" ? (
-                        <ButtonLink href={`/admin/accounts/${account.id}`} size="sm">
-                          Children
-                        </ButtonLink>
-                      ) : null}
+                      {/* A parent's children, or a member of staff's card signature (D143). */}
+                      <ButtonLink href={`/admin/accounts/${account.id}`} size="sm">
+                        {account.role === "parent" ? "Children" : "Signature"}
+                      </ButtonLink>
                     </RowActions>
                   </Cell>
                 </Row>

@@ -1134,7 +1134,7 @@ export interface paths {
         };
         /**
          * My Childs Card
-         * @description A parent's own child's card, as a five-minute link.
+         * @description A parent's own child's card, as an hour-long link (D142).
          *
          *     `scoped_term_reports` filters a parent to published rows, so a withheld
          *     card is simply not found — R12 again: invisible, not forbidden.
@@ -1319,6 +1319,31 @@ export interface paths {
          *     point of checking a card is to check it before it goes out.
          */
         get: operations["pupils_card_api_v1_pupils__pupil_id__card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pupils/{pupil_id}/card/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pupils Card Link
+         * @description The same signed link `pupils_card` redirects to, handed over (D140).
+         *
+         *     The staff screens hold their token in the page, so a plain link can't
+         *     carry it, and fetching the PDF in JavaScript left only a `blob:` address
+         *     that couldn't be saved once released. With the signed URL itself the
+         *     browser opens, previews and saves a real file, as a parent's does.
+         */
+        get: operations["pupils_card_link_api_v1_pupils__pupil_id__card_link_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1810,6 +1835,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user_id}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A member of staff's card signature
+         * @description The signature printed on cards, or null if none has been uploaded.
+         */
+        get: operations["get_signature_api_v1_users__user_id__signature_get"];
+        /**
+         * Upload a member of staff's card signature
+         * @description Replace the signature with a cleaned copy of the uploaded photo or scan.
+         *
+         *     Cards of classes already approved keep the signature they were approved
+         *     with; this one prints from the next approval (D143).
+         */
+        put: operations["set_signature_api_v1_users__user_id__signature_put"];
+        post?: never;
+        /**
+         * Remove a member of staff's card signature
+         * @description Cards approved from now on print a blank line; approved ones keep theirs.
+         */
+        delete: operations["remove_signature_api_v1_users__user_id__signature_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -2241,6 +2297,16 @@ export interface components {
             values?: {
                 [key: string]: string | null;
             };
+        };
+        /**
+         * CardLink
+         * @description A signed link to the card, relative to the API's origin.
+         */
+        CardLink: {
+            /** Expires In Seconds */
+            expires_in_seconds: number;
+            /** Url */
+            url: string;
         };
         /** CardPassage */
         CardPassage: {
@@ -4259,6 +4325,27 @@ export interface components {
              * Format: uuid
              */
             term_id: string;
+        };
+        /**
+         * SignatureRead
+         * @description The cleaned signature as the card prints it (D143).
+         */
+        SignatureRead: {
+            /** Image */
+            image: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /**
+         * SignatureUpload
+         * @description A photo or scan of a signature, base64 (a `data:` URL is accepted).
+         */
+        SignatureUpload: {
+            /** Image */
+            image: string;
         };
         /**
          * SnapshotRead
@@ -7311,6 +7398,42 @@ export interface operations {
             };
         };
     };
+    pupils_card_link_api_v1_pupils__pupil_id__card_link_get: {
+        parameters: {
+            query: {
+                /** @description Which term. */
+                term_id: string;
+                /** @description Which half term's sheet. */
+                half?: components["schemas"]["TermHalf"];
+            };
+            header?: never;
+            path: {
+                pupil_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_enrollment_api_v1_pupils__pupil_id__enrollment_put: {
         parameters: {
             query?: never;
@@ -8306,6 +8429,101 @@ export interface operations {
             };
         };
     };
+    get_signature_api_v1_users__user_id__signature_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureRead"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_signature_api_v1_users__user_id__signature_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignatureUpload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_signature_api_v1_users__user_id__signature_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     healthz_healthz_get: {
         parameters: {
             query?: never;
@@ -8352,7 +8570,9 @@ export interface operations {
     };
     download_reports_download__token__get: {
         parameters: {
-            query?: never;
+            query?: {
+                download?: boolean;
+            };
             header?: never;
             path: {
                 token: string;

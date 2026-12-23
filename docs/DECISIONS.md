@@ -3431,3 +3431,40 @@ At the school's request:
   device's own viewer showing every page. Drawing every page in the page
   needs a library (PDF.js, or server-side page images with pypdfium2); the
   school chose not to add one.
+
+### D143 — Class teacher's and head teacher's signatures on the card
+
+At the school's request, the card's two signature lines (and the early-years
+report's) now carry real signatures. The school chose all three rules below.
+
+- **An admin uploads them**, on the account page of each member of staff
+  (*Accounts → Signature*). Staff can't set their own. A photo or scan is
+  enough: `services/signatures.py` turns the paper transparent, crops to the
+  ink, scales it to 160px tall and reprints it in one dark ink colour, so a
+  pencil photo and a black scan look alike. The browser shrinks the picture
+  to 1600px before sending it. Blank paper or a non-picture is refused with
+  a reason.
+- **Frozen at approval**, like the grades (§4.5). Approving a class records
+  on `class_term_status` the lead class teacher's and the head teacher's
+  signatures in use then, and an approved class's cards print exactly those.
+  A new upload or a removal only *supersedes* the old row (`signatures`,
+  one current per person, migration 0013), so a published card never
+  changes. Before approval the card, which only staff see then, prints the
+  current ones.
+- **The head teacher's line is the head teacher's**, whoever pressed
+  Approve (D141 lets an admin approve). With more than one active head
+  teacher account, the longest-standing one's.
+- **The class teacher's line is the lead's.** An assistant's never prints,
+  matching D131.
+- **Classes approved before this** froze nothing and print blank lines.
+  `python -m app.sign_approved` fills in the current term's approved
+  classes that have no signature frozen at all (RUNBOOK §5). It is run on
+  purpose, because it changes cards that may be published.
+- **Stored in Postgres**, as `bytea` (tens of kilobytes each), so §11's
+  backup already covers them and there is no file store to keep in step.
+- **Pillow**, which does the cleaning, is not a new dependency: WeasyPrint
+  already requires and installs it. It is not pinned separately in
+  `pyproject.toml`, so a WeasyPrint that ever dropped it would fail
+  `test_signatures.py` loudly.
+- The PDF cache key is a hash of the rendered HTML (D135), so a card whose
+  signatures change gets a fresh PDF with no cache rule of its own.

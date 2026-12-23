@@ -66,8 +66,15 @@
     {% endfor %}
 
     <footer class="signatures">
-      <div><span class="line"></span>Teacher&rsquo;s Signature</div>
-      <div><span class="line"></span>Head Teacher&rsquo;s Signature</div>
+      {# Frozen at approval; blank where there is none (D143). #}
+      <div>
+        <span class="mark">{% if card.class_teacher_signature %}<img src="{{ card.class_teacher_signature }}" alt="">{% endif %}</span>
+        <span class="line"></span>Teacher&rsquo;s Signature
+      </div>
+      <div>
+        <span class="mark">{% if card.head_teacher_signature %}<img src="{{ card.head_teacher_signature }}" alt="">{% endif %}</span>
+        <span class="line"></span>Head Teacher&rsquo;s Signature
+      </div>
     </footer>
   </body>
 </html>

@@ -982,6 +982,25 @@
         "title": "CardLineRead",
         "type": "object"
       },
+      "CardLink": {
+        "description": "A signed link to the card, relative to the API's origin.",
+        "properties": {
+          "expires_in_seconds": {
+            "title": "Expires In Seconds",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_in_seconds"
+        ],
+        "title": "CardLink",
+        "type": "object"
+      },
       "CardPassage": {
         "properties": {
           "body": {
@@ -6509,6 +6528,42 @@
         "title": "SheetRead",
         "type": "object"
       },
+      "SignatureRead": {
+        "description": "The cleaned signature as the card prints it (D143).",
+        "properties": {
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "uploaded_at": {
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "uploaded_at"
+        ],
+        "title": "SignatureRead",
+        "type": "object"
+      },
+      "SignatureUpload": {
+        "description": "A photo or scan of a signature, base64 (a `data:` URL is accepted).",
+        "properties": {
+          "image": {
+            "maxLength": 11500000,
+            "minLength": 1,
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "title": "SignatureUpload",
+        "type": "object"
+      },
       "SnapshotRead": {
         "description": "What approval froze, reported back so it is visible rather than implied.",
         "properties": {
@@ -11432,7 +11487,7 @@
     },
     "/api/v1/my/children/{pupil_id}/reports/{term_id}/pdf": {
       "get": {
-        "description": "A parent's own child's card, as a five-minute link.\n\n`scoped_term_reports` filters a parent to published rows, so a withheld\ncard is simply not found \u2014 R12 again: invisible, not forbidden.",
+        "description": "A parent's own child's card, as an hour-long link (D142).\n\n`scoped_term_reports` filters a parent to published rows, so a withheld\ncard is simply not found \u2014 R12 again: invisible, not forbidden.",
         "operationId": "my_childs_card_api_v1_my_children__pupil_id__reports__term_id__pdf_get",
         "parameters": [
           {
@@ -12158,6 +12213,78 @@
           }
         ],
         "summary": "Pupils Card",
+        "tags": [
+          "report card"
+        ]
+      }
+    },
+    "/api/v1/pupils/{pupil_id}/card/link": {
+      "get": {
+        "description": "The same signed link `pupils_card` redirects to, handed over (D140).\n\nThe staff screens hold their token in the page, so a plain link can't\ncarry it, and fetching the PDF in JavaScript left only a `blob:` address\nthat couldn't be saved once released. With the signed URL itself the\nbrowser opens, previews and saves a real file, as a parent's does.",
+        "operationId": "pupils_card_link_api_v1_pupils__pupil_id__card_link_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pupil_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pupil Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which term.",
+            "in": "query",
+            "name": "term_id",
+            "required": true,
+            "schema": {
+              "description": "Which term.",
+              "format": "uuid",
+              "title": "Term Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which half term's sheet.",
+            "in": "query",
+            "name": "half",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TermHalf",
+              "default": "second_half",
+              "description": "Which half term's sheet."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pupils Card Link",
         "tags": [
           "report card"
         ]
@@ -13780,6 +13907,160 @@
         ]
       }
     },
+    "/api/v1/users/{user_id}/signature": {
+      "delete": {
+        "description": "Cards approved from now on print a blank line; approved ones keep theirs.",
+        "operationId": "remove_signature_api_v1_users__user_id__signature_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove a member of staff's card signature",
+        "tags": [
+          "admin: people"
+        ]
+      },
+      "get": {
+        "description": "The signature printed on cards, or null if none has been uploaded.",
+        "operationId": "get_signature_api_v1_users__user_id__signature_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SignatureRead"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Signature Api V1 Users  User Id  Signature Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "A member of staff's card signature",
+        "tags": [
+          "admin: people"
+        ]
+      },
+      "put": {
+        "description": "Replace the signature with a cleaned copy of the uploaded photo or scan.\n\nCards of classes already approved keep the signature they were approved\nwith; this one prints from the next approval (D143).",
+        "operationId": "set_signature_api_v1_users__user_id__signature_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignatureUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignatureRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload a member of staff's card signature",
+        "tags": [
+          "admin: people"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "description": "The process is up.  Touches no dependency, so it never fails on a slow\ndatabase and so cannot get the container needlessly restarted.",
@@ -13844,6 +14125,16 @@
             "schema": {
               "title": "Token",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "download",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Download",
+              "type": "boolean"
             }
           }
         ],

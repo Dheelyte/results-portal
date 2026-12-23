@@ -23,11 +23,14 @@ from app.schemas.people import (
     PupilProposal,
     PupilRead,
     PupilUpdate,
+    SignatureRead,
+    SignatureUpload,
     UserCreate,
     UserUpdate,
 )
 from app.services import accounts as accounts_service
 from app.services import pupils as pupils_service
+from app.services import signatures as signatures_service
 
 router = APIRouter(tags=["admin: people"])
 
@@ -448,4 +451,68 @@ async def reject_user(
         if deleted
         else "Sign-up turned away. The account is kept, deactivated, because it has sign-in "
         "attempts on record."
+    )
+
+
+# --- Card signatures (D143) --------------------------------------------------
+
+
+@router.get(
+    "/users/{user_id}/signature",
+    response_model=SignatureRead | None,
+    summary="A member of staff's card signature",
+)
+async def get_signature(
+    user_id: uuid.UUID, db: DbSession, admin: UserAdmin
+) -> SignatureRead | None:
+    """The signature printed on cards, or null if none has been uploaded."""
+    signature = await signatures_service.current(db, admin, user_id)
+    if signature is None:
+        return None
+    return SignatureRead(
+        image=signatures_service.data_uri(signature.image), uploaded_at=signature.created_at
+    )
+
+
+@router.put(
+    "/users/{user_id}/signature",
+    response_model=SignatureRead,
+    summary="Upload a member of staff's card signature",
+)
+async def set_signature(
+    user_id: uuid.UUID,
+    payload: SignatureUpload,
+    db: DbSession,
+    admin: UserAdmin,
+    context: Context,
+) -> SignatureRead:
+    """Replace the signature with a cleaned copy of the uploaded photo or scan.
+
+    Cards of classes already approved keep the signature they were approved
+    with; this one prints from the next approval (D143).
+    """
+    signature = await signatures_service.set_signature(
+        db,
+        admin,
+        user_id,
+        raw=signatures_service.decode_upload(payload.image),
+        ip_address=context.ip_address,
+        user_agent=context.user_agent,
+    )
+    return SignatureRead(
+        image=signatures_service.data_uri(signature.image), uploaded_at=signature.created_at
+    )
+
+
+@router.delete(
+    "/users/{user_id}/signature",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove a member of staff's card signature",
+)
+async def remove_signature(
+    user_id: uuid.UUID, db: DbSession, admin: UserAdmin, context: Context
+) -> None:
+    """Cards approved from now on print a blank line; approved ones keep theirs."""
+    await signatures_service.remove_signature(
+        db, admin, user_id, ip_address=context.ip_address, user_agent=context.user_agent
     )

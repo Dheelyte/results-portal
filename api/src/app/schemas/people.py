@@ -175,3 +175,17 @@ class GuardianChild(BaseModel):
 
 class GuardianChildrenSave(BaseModel):
     children: list[GuardianChild] = Field(min_length=1)
+
+
+class SignatureUpload(BaseModel):
+    """A photo or scan of a signature, base64 (a `data:` URL is accepted)."""
+
+    # 8 MB of picture is about 11 million base64 characters.
+    image: Annotated[str, Field(min_length=1, max_length=11_500_000)]
+
+
+class SignatureRead(BaseModel):
+    """The cleaned signature as the card prints it (D143)."""
+
+    image: str  # a data:image/png URI
+    uploaded_at: dt.datetime

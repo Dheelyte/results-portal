@@ -41,6 +41,7 @@ TENANT_MODELS = frozenset(
         "NarrativeSectionAssignment",
         "Pupil",
         "ResultEntry",
+        "Signature",
         "Subject",
         "TeachingAssignment",
         "Term",
