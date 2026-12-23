@@ -273,9 +273,18 @@ async def card_world(session: AsyncSession, school, password_hash: str):
                     ca_test_2=ca_2,
                     mid_term_test=terminal if half is TermHalf.FIRST_HALF else None,
                     exam=terminal if half is TermHalf.SECOND_HALF else None,
-                    period_average=(ca_1 + ca_2 + terminal) * Decimal("1.25"),
-                    grade_letter="A" if terminal > Decimal(45) else "B",
-                    grading_scale_id=scale.id,
+                    # Out of 50 on the first half, a percentage on the second,
+                    # and only the second is graded (D139).
+                    period_average=(ca_1 + ca_2 + terminal)
+                    * (Decimal("0.625") if half is TermHalf.FIRST_HALF else Decimal("1.25")),
+                    grade_letter=(
+                        None
+                        if half is TermHalf.FIRST_HALF
+                        else "A"
+                        if terminal > Decimal(45)
+                        else "B"
+                    ),
+                    grading_scale_id=None if half is TermHalf.FIRST_HALF else scale.id,
                 )
             )
 
@@ -519,7 +528,7 @@ async def test_the_key_comes_from_the_snapshotted_scale(session, card_world) -> 
         card_world.admin,
         pupil_id=card_world.pupil.id,
         term_id=card_world.term.id,
-        half=TermHalf.FIRST_HALF,
+        half=TermHalf.SECOND_HALF,
     )
 
     letters = [letter for letter, _, _ in card.key]
@@ -645,6 +654,45 @@ async def test_the_signed_url_serves_the_pdf(client, parent_headers, card_world)
     assert response.headers["content-type"] == "application/pdf"
     assert response.content[:5] == b"%PDF-"
     assert response.headers["cache-control"] == "private, no-store"
+
+
+async def test_the_signed_url_can_be_saved_rather_than_opened(
+    client, parent_headers, card_world
+) -> None:
+    """D140: `?download=true` asks the browser to save the file."""
+    redirect = await client.get(
+        f"{API}/my/children/{card_world.pupil.id}/reports/{card_world.term.id}/pdf",
+        params={"half": "first_half"},
+        headers=parent_headers,
+    )
+    location = redirect.headers["location"]
+
+    opened = await client.get(location)
+    saved = await client.get(location, params={"download": "true"})
+
+    assert opened.headers["content-disposition"].startswith("inline;")
+    assert saved.headers["content-disposition"].startswith("attachment;")
+    assert saved.content == opened.content
+
+
+async def test_staff_get_the_signed_link_itself(client, headers_for, card_world) -> None:
+    """D140: the staff screens get the signed URL as JSON and open it as a
+    real address, instead of fetching the PDF into a `blob:` URL."""
+    headers = await headers_for(card_world.admin)
+
+    response = await client.get(
+        f"{API}/pupils/{card_world.pupil.id}/card/link",
+        params={"term_id": str(card_world.term.id), "half": "first_half"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["url"].startswith("/reports/download/")
+    assert body["expires_in_seconds"] == 300
+    pdf = await client.get(body["url"])
+    assert pdf.status_code == 200
+    assert pdf.content[:5] == b"%PDF-"
 
 
 async def test_a_guessed_key_is_refused(client) -> None:
@@ -835,13 +883,56 @@ async def test_before_approval_the_card_grades_from_the_active_scale_and_counts_
         card_world.admin,
         pupil_id=card_world.pupil.id,
         term_id=card_world.term.id,
-        half=TermHalf.FIRST_HALF,
+        half=TermHalf.SECOND_HALF,
     )
 
     grades = {line.name: line.grade for line in card.lines}
     # 81.25, 71.25 and 88.75 on the seven-band scale.
     assert grades == {"LANGUAGE ARTS": "A", "STRUCTURE": "B+", "MATHEMATICS": "A"}
     assert card.no_in_class == 1
+
+
+async def test_a_first_half_card_has_no_grades_and_prints_the_derived_maxima(
+    session, card_world
+) -> None:
+    """D139: the Mid Term Ave. is out of 50, so the first-half card has no
+    GRADES column and no key, and its Marks Obtainable row gives the CA Test
+    Total (the CA tests' maxima added) and the 50 the average is out of."""
+    card = await reportcard.build(
+        session,
+        card_world.admin,
+        pupil_id=card_world.pupil.id,
+        term_id=card_world.term.id,
+        half=TermHalf.FIRST_HALF,
+    )
+
+    assert card.graded is False
+    assert card.key == []
+    assert all(line.grade is None for line in card.lines)
+    assert card.maxima["ca_test_total"] == Decimal(16)  # 8 + 8, CA Test 3 unset
+    assert card.maxima["period_average"] == Decimal(50)
+
+    text = extract(render.render_pdf(card))
+    assert "GRADES" not in text
+    assert "KEY" not in text
+    assert "MARKS OBTAINABLE 8 8 16 60 50" in text
+
+
+async def test_a_second_half_card_keeps_its_grades(session, card_world) -> None:
+    card = await reportcard.build(
+        session,
+        card_world.admin,
+        pupil_id=card_world.pupil.id,
+        term_id=card_world.term.id,
+        half=TermHalf.SECOND_HALF,
+    )
+
+    assert card.graded is True
+    assert card.key
+    assert card.maxima["ca_test_total"] == Decimal(16)
+    # The Total Weighted Average has no fixed figure to be out of: none printed.
+    assert "period_average" not in card.maxima
+    assert "GRADES" in extract(render.render_pdf(card))
 
 
 def _table_boxes(html: str) -> dict[str, tuple[float, float]]:

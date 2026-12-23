@@ -34,6 +34,7 @@ PUBLICATION_ENDPOINTS: list[tuple[str, str, dict | None]] = [
     ("GET", f"/pupils/{ANY_ID}/entries?term_id={ANY_ID}", None),
     # §9's card, for the school's own printing (docs/DECISIONS.md D83).
     ("GET", f"/pupils/{ANY_ID}/card?term_id={ANY_ID}&half=first_half", None),
+    ("GET", f"/pupils/{ANY_ID}/card/link?term_id={ANY_ID}&half=first_half", None),
 ]
 
 AUDIT_ENDPOINTS: list[tuple[str, str, dict | None]] = [

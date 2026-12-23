@@ -17,12 +17,15 @@
      text on it is comfortably readable. */
   --rose: #a8456f;
   --pink: #e490b4;
-  --blush: #fbeaf2;
-  --blush-faint: #fdf6f9;
+  /* Translucent, so the watermark behind the page shows through the shaded
+     boxes and rows instead of being cut out by them (D140). On white they
+     look the same as the solid #fbeaf2, #fdf6f9 and #f2f2f2 they replace. */
+  --blush: rgba(228, 144, 180, 0.19);
+  --blush-faint: rgba(228, 144, 180, 0.08);
   --ink: #2b2b2b;
   --charcoal: #545454;
   --rule: #dcc5cf;
-  --shade: #f2f2f2;
+  --shade: rgba(0, 0, 0, 0.05);
 }
 
 @page {

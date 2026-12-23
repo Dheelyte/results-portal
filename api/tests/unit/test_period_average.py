@@ -16,6 +16,7 @@ from app.models import GradeBand, TermHalf
 from app.services.grading import (
     band_for,
     banded_value,
+    is_graded,
     mid_term_average,
     period_average,
     total_weighted_average,
@@ -61,7 +62,9 @@ def scores(**values: str) -> dict[str, Decimal | None]:
 # ---------------------------------------------------------------------------
 
 
-def test_a_full_first_half_row_is_a_percentage_of_the_marks_obtainable() -> None:
+def test_a_full_first_half_row_is_out_of_fifty() -> None:
+    """D139: the Mid Term Ave. is the marks' share of the marks obtainable,
+    scaled to 50 rather than 100."""
     full = scores(
         ca_test_1="10",
         ca_test_2="10",
@@ -69,7 +72,7 @@ def test_a_full_first_half_row_is_a_percentage_of_the_marks_obtainable() -> None
         mid_term_test="40",
     )
 
-    assert mid_term_average(full, maxima()) == Decimal("100.00")
+    assert mid_term_average(full, maxima()) == Decimal("50.00")
 
 
 def test_an_entirely_blank_row_has_no_average() -> None:
@@ -89,8 +92,8 @@ def test_a_blank_cell_counts_as_zero_once_the_row_has_started() -> None:
     """
     half_entered = scores(ca_test_1="10", ca_test_2="10")
 
-    # 20 earned out of 70 obtainable (three CA tests since D129).
-    assert mid_term_average(half_entered, maxima()) == Decimal("28.57")
+    # 20 earned out of 70 obtainable (three CA tests since D129), out of 50.
+    assert mid_term_average(half_entered, maxima()) == Decimal("14.29")
 
 
 def test_a_column_with_no_maximum_is_not_on_the_sheet() -> None:
@@ -99,7 +102,7 @@ def test_a_column_with_no_maximum_is_not_on_the_sheet() -> None:
     two_tests = maxima(ca_test_3=None)
     full = scores(ca_test_1="10", ca_test_2="10", mid_term_test="40")
 
-    assert mid_term_average(full, two_tests) == Decimal("100.00")
+    assert mid_term_average(full, two_tests) == Decimal("50.00")
 
 
 def test_a_score_against_a_column_that_is_not_on_the_sheet_is_ignored() -> None:
@@ -107,22 +110,23 @@ def test_a_score_against_a_column_that_is_not_on_the_sheet_is_ignored() -> None:
     not quietly fold an exam mark into a first-half average either."""
     with_stray_exam = scores(ca_test_1="10", exam="40")
 
-    assert mid_term_average(with_stray_exam, maxima()) == Decimal("14.29")
+    assert mid_term_average(with_stray_exam, maxima()) == Decimal("7.14")
 
 
 def test_the_second_half_counts_the_mid_term_test_as_well_as_the_exam() -> None:
     """D129: the Mid Term Test is carried into the second half and counted.
 
-    First half: out of 70 (three CA tests and the Mid Term Test). Second
-    half: out of 110 (the same, plus the Exam).
+    First half: out of 70 (three CA tests and the Mid Term Test), scaled to
+    50 (D139). Second half: out of 110 (the same, plus the Exam), as a
+    percentage.
     """
     first = scores(ca_test_1="10", mid_term_test="40")
     whole_term = scores(ca_test_1="10", mid_term_test="40", exam="40")
 
-    assert mid_term_average(first, maxima()) == Decimal("71.43")
+    assert mid_term_average(first, maxima()) == Decimal("35.71")
     assert total_weighted_average(whole_term, maxima()) == Decimal("81.82")
     # The first half never reads the Exam.
-    assert mid_term_average(whole_term, maxima()) == Decimal("71.43")
+    assert mid_term_average(whole_term, maxima()) == Decimal("35.71")
 
 
 def test_period_average_dispatches_on_the_half() -> None:
@@ -144,16 +148,18 @@ def test_a_sheet_with_no_maxima_at_all_has_no_average() -> None:
 
 
 def test_the_average_is_scale_free() -> None:
-    """Whatever N2 turns out to be, the result is in the 0-100 the grade bands
-    describe. Marks out of 7 and marks out of 700 give the same average."""
+    """Whatever N2 turns out to be, the result is out of a fixed figure (50
+    for the first half, D139). Marks out of 7 and marks out of 700 give the
+    same average."""
     small = {"ca_test_1": Decimal(7), "mid_term_test": None, "exam": None}
     large = {"ca_test_1": Decimal(700), "mid_term_test": None, "exam": None}
     for column in ("ca_test_2", "ca_test_3", "ca_test_4"):
         small[column] = None
         large[column] = None
 
-    assert mid_term_average({"ca_test_1": Decimal(5)}, small) == Decimal("71.43")
-    assert mid_term_average({"ca_test_1": Decimal(500)}, large) == Decimal("71.43")
+    assert mid_term_average({"ca_test_1": Decimal(5)}, small) == Decimal("35.71")
+    assert mid_term_average({"ca_test_1": Decimal(500)}, large) == Decimal("35.71")
+    assert total_weighted_average({"ca_test_1": Decimal(5)}, small) == Decimal("71.43")
 
 
 def test_the_average_fits_the_column_it_is_stored_in() -> None:
@@ -207,6 +213,13 @@ def test_the_gap_between_bands_is_closed_by_rounding_half_up() -> None:
 
     assert band_for(Decimal("39.50"), CARD_BANDS).letter == "D"
     assert band_for(Decimal("39.49"), CARD_BANDS).letter == "E"
+
+
+def test_only_the_second_half_is_graded() -> None:
+    """D139: the first half's average is out of 50 and the bands describe
+    0-100, so a first-half row never carries a grade."""
+    assert is_graded(TermHalf.SECOND_HALF)
+    assert not is_graded(TermHalf.FIRST_HALF)
 
 
 def test_no_average_means_no_grade() -> None:

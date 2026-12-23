@@ -67,7 +67,13 @@ http://:8080 {
 	import hardening
 
 	# Only the web app is framed-sensitive; the API serves no HTML.
-	header X-Frame-Options "DENY"
+	# The card's PDF is the exception: its "View PDF" page frames it, from
+	# this same site, so it may be framed by this origin and nothing else
+	# (D140). Everything else stays DENY.
+	@framable path /api/reports/*
+	header @framable X-Frame-Options "SAMEORIGIN"
+	@unframable not path /api/reports/*
+	header @unframable X-Frame-Options "DENY"
 
 	encode gzip
 

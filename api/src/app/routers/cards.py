@@ -2,7 +2,8 @@
 
     GET /api/v1/my/children/{pupil_id}/reports/{term_id}/pdf   302 → signed URL
     GET /api/v1/pupils/{pupil_id}/card                          302 → signed URL
-    GET /reports/download/{token}                               the file
+    GET /api/v1/pupils/{pupil_id}/card/link                     the signed URL, as JSON
+    GET /reports/download/{token}[?download=true]               the file
 
 The download route is **deliberately outside `/api/v1` and deliberately
 unauthenticated**. The signed token is the authority: that is what makes the
@@ -21,10 +22,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
 
 from app.auth.dependencies import DbSession
 from app.authz.dependencies import ParentReader, Publisher
 from app.models import TermHalf
+from app.pdf import links
 from app.services import cards
 
 router = APIRouter(tags=["report card"])
@@ -84,8 +87,34 @@ async def pupils_card(
     return RedirectResponse(url=f"{DOWNLOAD_PATH}/{token}", status_code=status.HTTP_302_FOUND)
 
 
+class CardLink(BaseModel):
+    """A signed link to the card, relative to the API's origin."""
+
+    url: str
+    expires_in_seconds: int
+
+
+@router.get("/pupils/{pupil_id}/card/link", response_model=CardLink)
+async def pupils_card_link(
+    db: DbSession,
+    admin: Publisher,
+    pupil_id: uuid.UUID,
+    term_id: TermQuery,
+    half: HalfQuery = TermHalf.SECOND_HALF,
+) -> CardLink:
+    """The same signed link `pupils_card` redirects to, handed over (D140).
+
+    The staff screens hold their token in the page, so a plain link can't
+    carry it, and fetching the PDF in JavaScript left only a `blob:` address
+    that couldn't be saved once released. With the signed URL itself the
+    browser opens, previews and saves a real file, as a parent's does.
+    """
+    token = await cards.signed_link(db, admin, pupil_id=pupil_id, term_id=term_id, half=half)
+    return CardLink(url=f"{DOWNLOAD_PATH}/{token}", expires_in_seconds=links.DEFAULT_TTL_SECONDS)
+
+
 @download_router.get(DOWNLOAD_PATH + "/{token}", response_class=Response)
-async def download(token: str) -> Response:
+async def download(token: str, download: bool = False) -> Response:
     """The file a signed link points at. No session; the token is the authority.
 
     A forged, tampered or expired token gets the same 404 as a key that was
@@ -93,11 +122,13 @@ async def download(token: str) -> Response:
     to work on.
     """
     content = await cards.open_signed(token)
+    # `?download=true` saves the file instead of opening it (D140).
+    disposition = "attachment" if download else "inline"
     return Response(
         content=content,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": 'inline; filename="report-card.pdf"',
+            "Content-Disposition": f'{disposition}; filename="report-card.pdf"',
             # A signed URL that a cache could replay would outlive its own
             # expiry, which is the whole point of signing it.
             "Cache-Control": "private, no-store",

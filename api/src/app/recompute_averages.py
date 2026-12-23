@@ -17,6 +17,14 @@ silently behind them.
 
 Pass --term to limit the run to one term, which is the usual case: the school
 answers N3 mid-year and only the live term should move.
+
+**--approved-first-half** is the one exception, for D139. The first half's
+*Mid Term Ave.* moved from out of 100 to out of 50 and stopped being graded,
+so a first-half row approved before that carries a letter nothing prints and
+an average the card now says is out of 50. With the flag, those rows are
+recomputed too and their letter and scale cleared. It changes figures on
+cards that may already have been published, so it is never the default:
+run it with --dry-run first and only on the school's say-so.
 """
 
 import argparse
@@ -36,6 +44,7 @@ from app.models import (
     ClassSubject,
     MarksObtainable,
     ResultEntry,
+    TermHalf,
 )
 from app.services import audit, grading, marks
 
@@ -46,10 +55,15 @@ class Outcome:
     changed: int = 0
     skipped_approved: int = 0
     skipped_unconfigured: int = 0
+    approved_first_half: int = 0
 
 
 async def recompute(
-    session: AsyncSession, *, term_id: uuid.UUID | None = None, dry_run: bool = False
+    session: AsyncSession,
+    *,
+    term_id: uuid.UUID | None = None,
+    dry_run: bool = False,
+    approved_first_half: bool = False,
 ) -> Outcome:
     """Rewrite `period_average` from the current formula. Returns the counts."""
     outcome = Outcome()
@@ -71,9 +85,12 @@ async def recompute(
     for entry, period, class_subject in (await session.execute(stmt)).all():
         outcome.examined += 1
 
+        reopened = False
         if entry.grade_letter is not None:
-            outcome.skipped_approved += 1
-            continue
+            if not (approved_first_half and period.half is TermHalf.FIRST_HALF):
+                outcome.skipped_approved += 1
+                continue
+            reopened = True  # D139: see the module docstring
 
         key = (period.id, class_subject.class_id)
         if key not in maxima_cache:
@@ -91,7 +108,13 @@ async def recompute(
             {column: getattr(maxima, column) for column in marks.ALL_COLUMNS},
         )
 
-        if recomputed != entry.period_average:
+        if reopened:
+            outcome.approved_first_half += 1
+            if not dry_run:
+                entry.grade_letter = None
+                entry.grading_scale_id = None
+
+        if recomputed != entry.period_average or reopened:
             outcome.changed += 1
             if not dry_run:
                 entry.period_average = recomputed
@@ -106,6 +129,7 @@ async def recompute(
                 "examined": outcome.examined,
                 "changed": outcome.changed,
                 "skipped_approved": outcome.skipped_approved,
+                "approved_first_half": outcome.approved_first_half,
                 "term_id": str(term_id) if term_id else None,
             },
             reason="period_average recomputed by python -m app.recompute_averages",
@@ -151,22 +175,41 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Report what would change without writing anything.",
     )
+    parser.add_argument(
+        "--approved-first-half",
+        action="store_true",
+        help=(
+            "Also recompute approved first-half rows to the out-of-50 Mid Term Ave. "
+            "and clear their grade (D139). Changes published cards."
+        ),
+    )
     args = parser.parse_args(argv)
 
     term_id = uuid.UUID(args.term) if args.term else None
 
     async def run() -> Outcome:
         async with SessionLocal() as session:
-            return await recompute(session, term_id=term_id, dry_run=args.dry_run)
+            return await recompute(
+                session,
+                term_id=term_id,
+                dry_run=args.dry_run,
+                approved_first_half=args.approved_first_half,
+            )
 
     outcome = asyncio.run(run())
 
     print(f"{'Would change' if args.dry_run else 'Changed'}: {outcome.changed}")
     print(f"Examined:     {outcome.examined}")
+    if outcome.approved_first_half:
+        print(
+            f"Reopened:     {outcome.approved_first_half} approved first-half rows, now out "
+            "of 50 and ungraded (D139)."
+        )
     if outcome.skipped_approved:
         print(
             f"Skipped:      {outcome.skipped_approved} approved rows — a snapshotted grade is "
-            "never recomputed (§4.5)."
+            "never recomputed (§4.5). First-half ones among them can be moved to out of 50 "
+            "with --approved-first-half (D139)."
         )
     if outcome.skipped_unconfigured:
         print(

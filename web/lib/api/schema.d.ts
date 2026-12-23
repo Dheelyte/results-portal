@@ -3507,6 +3507,11 @@ export interface components {
             cumulative_columns?: string[];
             /** Date */
             date?: string | null;
+            /**
+             * Graded
+             * @default true
+             */
+            graded: boolean;
             /** Grand Total */
             grand_total?: {
                 [key: string]: string | null;

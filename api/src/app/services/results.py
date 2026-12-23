@@ -272,7 +272,8 @@ async def load_sheet(
         )
     }
 
-    bands = await _active_bands(db, actor)
+    # A first-half row carries no grade (D139), so it has no bands to read.
+    bands = await _active_bands(db, actor) if grading.is_graded(period.half) else []
 
     return Sheet(
         class_subject=class_subject,

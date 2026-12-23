@@ -105,7 +105,20 @@ def logo_data_uri() -> str:
     template and the PDF. The same bytes every time, so §9's byte-identical
     regeneration holds.
     """
-    data = (TEMPLATES / "logo-mark.png").read_bytes()
+    return _data_uri("logo-mark.png")
+
+
+def watermark_data_uri() -> str:
+    """The logo's mark at 10% opacity, centred behind every page (D140).
+
+    The fading is baked into the image rather than done with CSS opacity, so
+    the PDF carries one plain image and text printed over it stays crisp.
+    """
+    return _data_uri("watermark.png")
+
+
+def _data_uri(name: str) -> str:
+    data = (TEMPLATES / name).read_bytes()
     return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
 
 
@@ -130,7 +143,12 @@ def render_html(card: Any) -> str:
     return (
         environment()
         .get_template(f"{name}.html")
-        .render(card=card, stylesheet=stylesheet, logo=logo_data_uri())
+        .render(
+            card=card,
+            stylesheet=stylesheet,
+            logo=logo_data_uri(),
+            watermark=watermark_data_uri(),
+        )
     )
 
 

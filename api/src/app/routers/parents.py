@@ -132,6 +132,7 @@ def _card_read(card: reportcard.Card) -> ParentCardRead:
         weight_end_kg=card.weight_end_kg,
         columns=card.columns,
         cumulative_columns=card.cumulative_columns,
+        graded=card.graded,
         maxima=card.maxima,
         lines=[
             CardLineRead(

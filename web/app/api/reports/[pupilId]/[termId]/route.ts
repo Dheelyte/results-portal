@@ -32,8 +32,12 @@ export async function GET(
     return new Response(null, { status: 303, headers: { Location: "/" } });
   }
 
+  const search = new URL(request.url).searchParams;
   // Narrowed to the enum before it is interpolated into the API's URL.
-  const half = halfFrom(new URL(request.url).searchParams.get("half"));
+  const half = halfFrom(search.get("half"));
+  // `?download=1` saves the file; without it the browser shows it, which is
+  // what the card's "View PDF" page frames (D140).
+  const disposition = search.get("download") === "1" ? "attachment" : "inline";
 
   const response = await fetch(
     `${INTERNAL_API}/api/v1/my/children/${pupilId}/reports/${termId}/pdf?half=${half}`,
@@ -52,7 +56,7 @@ export async function GET(
   return new NextResponse(await response.arrayBuffer(), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": 'inline; filename="report-card.pdf"',
+      "Content-Disposition": `${disposition}; filename="report-card.pdf"`,
       // The same reason the API sets it: a cached copy of a signed response
       // would outlive the signature.
       "Cache-Control": "private, no-store",

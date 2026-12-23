@@ -229,6 +229,8 @@ class ParentCardRead(BaseModel):
 
     columns: list[tuple[str, str]] = Field(default_factory=list)
     cumulative_columns: list[str] = Field(default_factory=list)
+    # False on a first-half card, which has no GRADES column (D139).
+    graded: bool = True
     maxima: dict[str, decimal.Decimal | None] = Field(default_factory=dict)
     lines: list[CardLineRead] = Field(default_factory=list)
     grand_total: dict[str, decimal.Decimal | None] = Field(default_factory=dict)

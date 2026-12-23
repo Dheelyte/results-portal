@@ -12,7 +12,7 @@
  * card in their hand should find them the same document.
  */
 
-import { Download, Eye } from "lucide-react";
+import { Download, Eye, FileText } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -61,6 +61,8 @@ interface Card {
   weight_end_kg?: string | null;
   columns: [string, string][];
   cumulative_columns: string[];
+  // False on a first-half card: no Grade column (D139).
+  graded?: boolean;
   maxima: Record<string, string | null>;
   lines: Line[];
   grand_total: Record<string, string | null>;
@@ -169,6 +171,7 @@ export default async function ReportPage({
   }
 
   const card = report.card!;
+  const graded = card.graded !== false;
 
   return (
     <>
@@ -281,7 +284,9 @@ export default async function ReportPage({
                     {label}
                   </th>
                 ))}
-                <th className="px-3 py-2 text-center text-sm font-semibold">Grade</th>
+                {graded ? (
+                  <th className="px-3 py-2 text-center text-sm font-semibold">Grade</th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -297,7 +302,7 @@ export default async function ReportPage({
                 {card.cumulative_columns.map((label) => (
                   <td key={label} />
                 ))}
-                <td />
+                {graded ? <td /> : null}
               </tr>
 
               {card.lines.map((line) => (
@@ -322,13 +327,15 @@ export default async function ReportPage({
                       {show(line.cumulative[label])}
                     </td>
                   ))}
-                  <td className="px-3 py-2.5 text-center">
-                    {line.grade ? (
-                      <span className="inline-block min-w-9 rounded-md bg-[var(--gold-soft)] px-2 py-0.5 font-bold text-[var(--gold)]">
-                        {line.grade}
-                      </span>
-                    ) : null}
-                  </td>
+                  {graded ? (
+                    <td className="px-3 py-2.5 text-center">
+                      {line.grade ? (
+                        <span className="inline-block min-w-9 rounded-md bg-[var(--gold-soft)] px-2 py-0.5 font-bold text-[var(--gold)]">
+                          {line.grade}
+                        </span>
+                      ) : null}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
 
@@ -346,7 +353,7 @@ export default async function ReportPage({
                     {show(card.grand_total[label])}
                   </td>
                 ))}
-                <td />
+                {graded ? <td /> : null}
               </tr>
             </tbody>
           </table>
@@ -407,16 +414,22 @@ export default async function ReportPage({
       ) : null}
 
       <Card className="flex flex-wrap items-center gap-3 px-4 py-4">
-        {/* A plain link: the endpoint redirects to a five-minute signed URL
-            and the browser follows it, which is what makes the PDF open in a
-            viewer rather than arriving as a blob in JavaScript (§9). It is an
-            `<a>` and not `ButtonLink`, because `next/link` would prefetch a
-            one-use signed download. */}
+        {/* Plain links, not JavaScript that fetches a blob (§9, D140). "View"
+            shows the PDF on the site; "Download" saves it. Both go through
+            `/api/reports/…`, which reads the session cookie. `<a>` rather
+            than `ButtonLink`, because `next/link` would prefetch the file. */}
         <a
-          href={`/api/reports/${pupilId}/${termId}?half=${half}`}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--brand)] px-3.5 py-2 text-sm font-medium text-[var(--brand-contrast)] shadow-sm transition hover:bg-[var(--brand-strong)]"
+          href={`/children/${pupilId}/${termId}/pdf?half=${half}`}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-base font-medium text-[var(--brand-contrast)] shadow-sm transition hover:bg-[var(--brand-strong)]"
         >
-          <Download aria-hidden className="size-4" />
+          <FileText aria-hidden className="size-5" />
+          View PDF
+        </a>
+        <a
+          href={`/api/reports/${pupilId}/${termId}?half=${half}&download=1`}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-base font-medium shadow-sm transition hover:bg-[var(--surface-raised)]"
+        >
+          <Download aria-hidden className="size-5" />
           Download PDF
         </a>
 
@@ -524,12 +537,19 @@ function ProgressReportView({
       ))}
 
       <Card className="flex flex-wrap items-center gap-3 px-4 py-4">
-        {/* A plain link for the reason the primary card's is (§9). */}
+        {/* Plain links for the reasons the primary card's are (§9, D140). */}
         <a
-          href={`/api/reports/${pupilId}/${termId}`}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--brand)] px-3.5 py-2 text-sm font-medium text-[var(--brand-contrast)] shadow-sm transition hover:bg-[var(--brand-strong)]"
+          href={`/children/${pupilId}/${termId}/pdf`}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-base font-medium text-[var(--brand-contrast)] shadow-sm transition hover:bg-[var(--brand-strong)]"
         >
-          <Download aria-hidden className="size-4" />
+          <FileText aria-hidden className="size-5" />
+          View PDF
+        </a>
+        <a
+          href={`/api/reports/${pupilId}/${termId}?download=1`}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-base font-medium shadow-sm transition hover:bg-[var(--surface-raised)]"
+        >
+          <Download aria-hidden className="size-5" />
           Download PDF
         </a>
 

@@ -41,11 +41,18 @@ SNAPSHOT_FIELDS = frozenset({"grade_letter", "grading_scale_id"})
 # the snapshot, so a corrected row graded any other way would leave one line
 # of a printed card unexplainable. A test below pins that behaviour.
 #
-# Adding a third entry should be a deliberate act with this comment in front
+# `recompute_averages.recompute` is D139's one-off. It only ever *clears* the
+# snapshot, only on first-half rows, and only with --approved-first-half:
+# the first half stopped being graded when its average went out of 50, so a
+# letter left on such a row is printed nowhere and describes the old figure.
+# It never writes a letter. `test_recompute_averages.py` pins all three.
+#
+# Adding another entry should be a deliberate act with this comment in front
 # of whoever does it — not a silent extra assignment in a router.
 PERMITTED = {
     ("services/review.py", "_snapshot_grades"),
     ("services/publication.py", "_regrade_against_snapshot"),
+    ("recompute_averages.py", "recompute"),
 }
 
 

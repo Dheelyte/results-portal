@@ -313,9 +313,10 @@ docker compose cp /tmp/portal-….dump postgres:/tmp/
 ### What a restore does *not* undo
 
 - **Generated PDFs.** They live in their own volume, keyed by admission
-  number and version (§9). A restore that rewinds past a correction leaves
-  the newer `-2.pdf` in the cache; it is regenerated on demand, so this
-  self-corrects, but a parent holding the link still has the old file.
+  number and a fingerprint of the card's contents (§9, D135). A restore that
+  rewinds past a correction leaves the newer file in the cache, unused: the
+  restored data fingerprints to the older one, which is served (or rebuilt)
+  instead. A parent who downloaded the newer file still has it.
 - **Refresh tokens.** Restoring an older `refresh_tokens` table invalidates
   sessions issued since. Everyone signs in again. That is correct, and worth
   warning the school about before a restore rather than after.
@@ -572,8 +573,9 @@ three, on purpose:
 ### A card looks wrong after a correction
 
 R13's edit path regrades against the **snapshotted** scale, never today's
-(§4.4). The previous PDF is retained, never overwritten — a correction writes
-`-2.pdf` beside `-1.pdf`. If a parent has the old one, that is by design.
+(§4.4). The previous PDF is retained, never overwritten — a corrected card
+has different contents, so it is a new file beside the old one (D135). If a
+parent has the old one, that is by design.
 
 ### The averages are wrong across the board
 
@@ -585,6 +587,19 @@ docker compose exec api python -m app.recompute_averages --dry-run
 ```
 
 It will not touch an approved class — §4.5 again.
+
+One exception, for D139, when the first half's *Mid Term Ave.* went from
+out of 100 to out of 50. First-half rows approved before that still hold
+the old figure. Only on the school's say-so, since it changes cards that
+may already be published:
+
+```bash
+docker compose exec api python -m app.recompute_averages --approved-first-half --dry-run
+docker compose exec api python -m app.recompute_averages --approved-first-half
+```
+
+It moves approved **first-half** rows only, and clears their grade, which
+the first-half card no longer prints. Second-half rows are never touched.
 
 ### `/readyz` returns 503
 

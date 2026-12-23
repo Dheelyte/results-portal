@@ -448,7 +448,9 @@ def _subject_row(
 
         # R4. A snapshotted letter is what the card says, whatever today's
         # scale would make of the same average (rule 6).
-        if entry.grade_letter is not None:
+        if not grading.is_graded(half):
+            letter, remark = None, None  # D139: the first half is not graded
+        elif entry.grade_letter is not None:
             letter, remark = entry.grade_letter, None
         else:
             band = grading.band_for(entry.period_average, live_bands)
@@ -719,15 +721,16 @@ async def _snapshot_grades(db: AsyncSession, actor: User, *, review: ClassReview
         )
     bands = await grading.bands_of(db, actor, scale.id)
 
-    periods = [
-        period.id
+    halves = {
+        period.id: period.half
         for period in await all_of(
             db,
             scope.scoped_assessment_periods(actor).where(
                 AssessmentPeriod.term_id == review.term.id
             ),
         )
-    ]
+    }
+    periods = list(halves)
     pupil_ids = [card.pupil.id for card in review.cards]
     if not (periods and pupil_ids):
         raise Conflict("This class has nothing to approve.")
@@ -745,6 +748,10 @@ async def _snapshot_grades(db: AsyncSession, actor: User, *, review: ClassReview
 
     graded = ungraded = 0
     for entry in rows:
+        if not grading.is_graded(halves[entry.assessment_period_id]):
+            # D139: a first-half row carries no grade, and no scale either,
+            # so nothing later reads one into it.
+            continue
         if entry.grade_letter is not None:
             # Already frozen. Rule 6: never recompute.
             graded += 1

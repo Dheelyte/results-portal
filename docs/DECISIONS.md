@@ -3325,3 +3325,59 @@ At the school's request:
   for each section, large attendance and growth figures, grade badges, a
   shaded totals row, and a subject column that stays put while the figures
   scroll sideways on a phone. Text is a size up throughout (16px body).
+
+### D139 — The first half's average is out of 50 and ungraded
+
+At the school's request, a partial answer to N3:
+
+- **Mid Term Ave. is out of 50.** `grading.mid_term_average` is the pupil's
+  marks as a share of the marks obtainable, scaled to 50 rather than 100
+  (`MID_TERM_AVERAGE_OUT_OF`). The second half's Total Weighted Average is
+  unchanged, still a percentage.
+- **The first half carries no grade.** The bands describe 0-100, so a
+  letter read from a figure out of 50 would be wrong. One rule,
+  `grading.is_graded(half)`, is asked by every place a grade is decided or
+  shown: the score sheet's live grade, the review screen, the approval
+  snapshot (first-half rows get neither a letter nor a scale), the R13
+  correction path (which clears a letter a first-half row was given before
+  this) and the card. The first-half card has no GRADES column and no key;
+  the parent's on-screen card hides its Grade column (`graded: false` on
+  the card's API).
+- **The Marks Obtainable row** now prints CA Test Total's maximum (the CA
+  tests' maxima added, as its score is the sum of theirs) on both halves,
+  and Mid Term Ave.'s 50 on the first. Total Weighted Average's stays blank:
+  nothing says what it is out of.
+- **Stored averages.** Rows saved before this hold the old out-of-100
+  figure. `python -m app.recompute_averages` rewrites the unapproved ones as
+  before. Approved first-half rows are still skipped by default, because
+  moving them changes cards that may be published; the new
+  `--approved-first-half` flag moves them and clears their letter, on the
+  school's say-so. Snapshot counts (`graded`) now count second-half rows only.
+
+### D140 — A watermark, and the PDF viewed before it is saved
+
+At the school's request:
+
+- **A muted watermark.** The logo's mark (the blocks and hand) sits at the
+  centre of every page of the card and of the early-years report, 120mm
+  tall at 10% opacity, as an `@page` background. The fading is baked into
+  `pdf/templates/watermark.png` (made from `web/public/logo-mark.png`), so
+  the PDF carries one plain image. The full logo was tried first; its
+  lettering behind the score table competed with the figures, so the mark
+  alone is used. The card's shaded rows and boxes became translucent, so
+  the watermark shows through them instead of being cut out.
+- **View, then download.** The parent's card has two buttons: *View PDF*
+  opens `/children/{pupil}/{term}/pdf`, which frames the file, and
+  *Download PDF* saves it (`/api/reports/…?download=1`, an attachment).
+  A browser with no built-in PDF viewer (`navigator.pdfViewerEnabled`
+  false, which is most phones) can't show a framed PDF, so it gets an
+  *Open the PDF* button for the phone's own viewer instead. Caddy lets
+  `/api/reports/*` be framed by the same site (`SAMEORIGIN`); everything
+  else stays `DENY`.
+- **No more `blob:` addresses.** The admin's *printable card* panel fetched
+  the PDF in JavaScript and opened a `blob:` URL, which had no real name and
+  couldn't be saved once released after a minute. It now asks the new
+  `GET /pupils/{id}/card/link` for the five-minute signed URL, previews it
+  in a frame, and offers *Open in a new tab* and *Download* links to the
+  real address. The signed download takes `?download=true` for an
+  attachment. `requestBlob` is gone.

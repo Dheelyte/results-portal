@@ -290,11 +290,13 @@ function CorrectionForm({
 /* ------------------------------------------------------------------------- */
 
 /**
- * Opens the printable card (§9).
+ * The printable card (§9), previewed here and opened or saved from a real
+ * address (D140).
  *
- * The PDF arrives as a blob rather than through a link, because the
- * endpoint needs an Authorization header and a browser following an anchor
- * sends none.
+ * The card endpoint needs an Authorization header, which a link can't carry,
+ * so the API hands over its five-minute signed URL and the browser does the
+ * rest. Before D140 the PDF was fetched into a `blob:` address, which had no
+ * real name and couldn't be saved once it was released.
  */
 function CardDownloads({
   api,
@@ -305,56 +307,81 @@ function CardDownloads({
   pupilId: string;
   termId: string;
 }) {
-  const [busy, setBusy] = useState<string | null>(null);
+  type Half = "first_half" | "second_half";
+  const [busy, setBusy] = useState<Half | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [shown, setShown] = useState<{ half: Half; view: string; save: string } | null>(null);
 
-  async function open(half: "first_half" | "second_half") {
+  async function show(half: Half) {
     setBusy(half);
     setFailure(null);
-    let objectUrl: string | null = null;
     try {
-      objectUrl = await api.cardBlobUrl(pupilId, termId, half);
-      window.open(objectUrl, "_blank", "noopener");
+      setShown({ half, ...(await api.cardLink(pupilId, termId, half)) });
     } catch (caught) {
       setFailure(caught instanceof ApiError ? caught.message : "Could not open the card.");
     } finally {
       setBusy(null);
-      // Released later, not immediately: revoking at once can beat the new
-      // tab to the data.
-      const toRelease = objectUrl;
-      if (toRelease) window.setTimeout(() => URL.revokeObjectURL(toRelease), 60_000);
     }
   }
+
+  // A browser without a built-in PDF viewer (most phones) shows nothing in a
+  // frame, so it gets the buttons alone.
+  const canPreview = typeof navigator !== "undefined" && navigator.pdfViewerEnabled !== false;
 
   return (
     <Panel
       title="The printable card"
       icon={FileDown}
-      description="§9's card, exactly as a parent would download it. Opens in a new tab."
+      description="§9's card, exactly as a parent would download it. Choose a half to preview it here."
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          icon={FileDown}
-          loading={busy === "first_half"}
-          disabled={busy !== null}
-          onClick={() => void open("first_half")}
-        >
-          First half term
-        </Button>
-        <Button
-          variant="secondary"
-          icon={FileDown}
-          loading={busy === "second_half"}
-          disabled={busy !== null}
-          onClick={() => void open("second_half")}
-        >
-          Second half term
-        </Button>
+        {(["first_half", "second_half"] as const).map((half) => (
+          <Button
+            key={half}
+            variant={shown?.half === half ? "primary" : "secondary"}
+            icon={FileDown}
+            loading={busy === half}
+            disabled={busy !== null}
+            onClick={() => void show(half)}
+          >
+            {half === "first_half" ? "First half term" : "Second half term"}
+          </Button>
+        ))}
       </div>
       {failure ? (
         <div className="mt-3">
           <Notice tone="error">{failure}</Notice>
+        </div>
+      ) : null}
+      {shown ? (
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <a
+              href={shown.view}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--brand)] underline underline-offset-2"
+            >
+              Open in a new tab
+            </a>
+            <a
+              href={shown.save}
+              className="font-medium text-[var(--brand)] underline underline-offset-2"
+            >
+              Download
+            </a>
+            <span className="text-[var(--muted)]">
+              These links last five minutes; choose the half again for fresh ones.
+            </span>
+          </div>
+          {canPreview ? (
+            <iframe
+              key={shown.view}
+              src={shown.view}
+              title={`The card, ${shown.half === "first_half" ? "first" : "second"} half term`}
+              className="h-[80vh] w-full rounded-lg border border-[var(--border)] bg-white"
+            />
+          ) : null}
         </div>
       ) : null}
     </Panel>

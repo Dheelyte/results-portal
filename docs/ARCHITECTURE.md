@@ -928,9 +928,17 @@ First half: *Mid Term Ave.* Second half: *Total Weighted Average*.
 placeholder, plus a `recompute-averages` management command. Do not scatter the
 arithmetic.
 
+*Mid Term Ave.* is **out of 50** (D139, at the school's request): the marks'
+share of the marks obtainable, scaled to 50. The card prints 50 as its Marks
+Obtainable, and CA Test Total's as the CA tests' maxima added. *Total Weighted
+Average* stays a percentage, its weighting still unconfirmed.
+
 ### R4 — Grade
 Resolved from the active scale before approval, from the snapshotted scale after
-it (§4.5). Grade applies to the period average, not to a raw score.
+it (§4.5). Grade applies to the period average, not to a raw score. **Only the
+second half is graded** (D139): the first half's average is out of 50 and the
+bands describe 0-100, so a first-half row never carries a letter and the
+first-half card has no GRADES column or key.
 
 ### R5 — Term and annual averages
 On the second-half sheet, *1st Term Ave.*, *2nd Term Ave.* and *Annual Scores

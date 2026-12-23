@@ -152,6 +152,8 @@ class Card:
     # §9: render a cumulative column only when the pupil has results for that
     # term. None in first term, one in second, both plus the annual in third.
     cumulative_columns: list[str]
+    # False on a first-half card: no GRADES column and no key (D139).
+    graded: bool
     maxima: dict[str, decimal.Decimal | None]
     lines: list[SubjectLine]
     grand_total: dict[str, decimal.Decimal | None]
@@ -260,7 +262,8 @@ async def build(
     )
     cumulative_columns = _cumulative_columns(half, prior_terms)
 
-    maxima = await _maxima(db, actor, period_id=period.id, class_id=klass.id)
+    maxima = await _maxima(db, actor, period_id=period.id, class_id=klass.id, half=half)
+    graded = grading.is_graded(half)
     columns = list(PRINTED_COLUMNS[half])
 
     lines = _subject_lines(
@@ -268,7 +271,8 @@ async def build(
         headings=headings,
         prior=prior,
         prior_terms=prior_terms,
-        bands=await _active_bands(db, actor, rows),
+        bands=await _active_bands(db, actor, rows) if graded else (),
+        graded=graded,
     )
 
     attendance = await db.scalar(
@@ -309,10 +313,11 @@ async def build(
         weight_end_kg=growth.weight_end_kg if growth else None,
         columns=columns,
         cumulative_columns=cumulative_columns,
+        graded=graded,
         maxima=maxima,
         lines=lines,
         grand_total=_grand_total(lines, columns=columns, cumulative=cumulative_columns),
-        key=await _key(db, actor, rows),
+        key=await _key(db, actor, rows) if graded else [],
         narrative_groups=await _narrative(db, actor, pupil_id=pupil_id, term=term, klass=klass),
         class_teacher_comment=report.class_teacher_comment,
         head_teacher_remark=report.head_teacher_remark,
@@ -350,15 +355,32 @@ def _cumulative_columns(half: TermHalf, prior_terms: Sequence[TermNumber]) -> li
 
 
 async def _maxima(
-    db: AsyncSession, actor: User, *, period_id: uuid.UUID, class_id: uuid.UUID
+    db: AsyncSession,
+    actor: User,
+    *,
+    period_id: uuid.UUID,
+    class_id: uuid.UUID,
+    half: TermHalf,
 ) -> dict[str, decimal.Decimal | None]:
-    """The Marks Obtainable row the card prints at the top of the table."""
+    """The Marks Obtainable row the card prints at the top of the table.
+
+    With two derived figures (D139): CA Test Total's is the sum of the CA
+    tests' maxima, as its score is the sum of their scores (R2); and on the
+    first half, Mid Term Ave.'s is the 50 it is scaled to.
+    """
     row = await marks.applicable_maxima(
         db, actor, assessment_period_id=period_id, class_id=class_id
     )
     if row is None:
         return {}
-    return {column: getattr(row, column) for column in marks.ALL_COLUMNS}
+    maxima: dict[str, decimal.Decimal | None] = {
+        column: getattr(row, column) for column in marks.ALL_COLUMNS
+    }
+    ca = [maxima[column] for column in marks.CA_COLUMNS if maxima[column] is not None]
+    maxima["ca_test_total"] = sum(ca, start=decimal.Decimal(0)) if ca else None
+    if half is TermHalf.FIRST_HALF:
+        maxima["period_average"] = grading.MID_TERM_AVERAGE_OUT_OF
+    return maxima
 
 
 def _subject_lines(
@@ -368,6 +390,7 @@ def _subject_lines(
     prior: dict[uuid.UUID, dict[TermNumber, decimal.Decimal]],
     prior_terms: Sequence[TermNumber],
     bands: Sequence[GradeBand] = (),
+    graded: bool = True,
 ) -> list[SubjectLine]:
     """One line per scored subject, with the group heading on its first row.
 
@@ -420,8 +443,13 @@ def _subject_lines(
                 values=values,
                 cumulative=cumulative_values,
                 # R4: the letter snapshotted at approval, or, before it, the
-                # active scale's for the stored average.
-                grade=entry.grade_letter or _band_letter(entry.period_average, bands),
+                # active scale's for the stored average. None on a first-half
+                # card, even for a row approved before D139 with a letter.
+                grade=(
+                    entry.grade_letter or _band_letter(entry.period_average, bands)
+                    if graded
+                    else None
+                ),
             )
         )
     return lines

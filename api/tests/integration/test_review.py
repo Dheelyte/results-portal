@@ -467,7 +467,8 @@ async def test_approval_writes_a_grade_and_a_scale_on_every_row(
     snapshot = response.json()["snapshot"]
     assert snapshot["grading_scale_name"] == "Card scale (seven bands)"
     assert snapshot["rows"] == len(SCORES) * 2  # two pupils, two halves
-    assert snapshot["graded"] == snapshot["rows"]
+    # D139: only the second half's rows are graded.
+    assert snapshot["graded"] == len(SCORES)
     assert snapshot["ungraded"] == 0
 
     rows = (
@@ -476,8 +477,17 @@ async def test_approval_writes_a_grade_and_a_scale_on_every_row(
         .all()
     )
     assert len(rows) == len(SCORES) * 2
-    assert all(row.grade_letter is not None for row in rows)
-    assert all(row.grading_scale_id == submitted_class.scale.id for row in rows)
+    halves = {
+        period.id: period.half
+        for period in (await session.execute(select(AssessmentPeriod))).scalars()
+    }
+    second = [row for row in rows if halves[row.assessment_period_id] is TermHalf.SECOND_HALF]
+    first = [row for row in rows if halves[row.assessment_period_id] is TermHalf.FIRST_HALF]
+    assert len(second) == len(first) == len(SCORES)
+    assert all(row.grade_letter is not None for row in second)
+    assert all(row.grading_scale_id == submitted_class.scale.id for row in second)
+    # D139: a first-half row is out of 50, so it is never given a letter.
+    assert all(row.grade_letter is None and row.grading_scale_id is None for row in first)
 
 
 async def test_the_snapshotted_letters_are_the_right_ones(
@@ -489,6 +499,8 @@ async def test_the_snapshotted_letters_are_the_right_ones(
         await session.execute(
             select(ResultEntry, Pupil.first_name)
             .join(Pupil, Pupil.id == ResultEntry.pupil_id)
+            .join(AssessmentPeriod, AssessmentPeriod.id == ResultEntry.assessment_period_id)
+            .where(AssessmentPeriod.half == TermHalf.SECOND_HALF)
             .execution_options(populate_existing=True)
         )
     ).all()
@@ -543,7 +555,11 @@ async def test_changing_the_scale_after_approval_does_not_move_a_printed_grade(
     row = (
         await session.execute(
             select(ResultEntry)
-            .where(ResultEntry.pupil_id == submitted_class.pupils["Ada"].id)
+            .join(AssessmentPeriod, AssessmentPeriod.id == ResultEntry.assessment_period_id)
+            .where(
+                ResultEntry.pupil_id == submitted_class.pupils["Ada"].id,
+                AssessmentPeriod.half == TermHalf.SECOND_HALF,
+            )
             .limit(1)
             .execution_options(populate_existing=True)
         )
@@ -642,7 +658,7 @@ async def test_the_snapshot_is_audited_with_the_scale(
 
     assert len(rows) == 1
     assert rows[0].after["grading_scale_id"] == str(submitted_class.scale.id)
-    assert rows[0].after["graded"] == len(SCORES) * 2
+    assert rows[0].after["graded"] == len(SCORES)  # second half only (D139)
     assert rows[0].actor_id == submitted_class.head.id
     assert "never recomputed" in rows[0].reason
     # No score, no letter, no pupil in the payload.
@@ -987,7 +1003,7 @@ async def test_the_resubmitted_class_can_then_be_approved(
 
     assert approved.status_code == 200, approved.text
     assert approved.json()["review"]["state"] == "approved"
-    assert approved.json()["snapshot"]["graded"] == len(SCORES) * 2
+    assert approved.json()["snapshot"]["graded"] == len(SCORES)
 
 
 async def test_the_queue_defaults_to_the_current_term(client, head, submitted_class) -> None:

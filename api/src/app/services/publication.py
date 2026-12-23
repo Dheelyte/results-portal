@@ -579,7 +579,7 @@ async def edit_entry(
         {column: getattr(maxima, column) for column in marks.ALL_COLUMNS},
     )
 
-    regraded_against = await _regrade_against_snapshot(db, actor, entry)
+    regraded_against = await _regrade_against_snapshot(db, actor, entry, half=period.half)
 
     # A corrected first-half CA test or Mid Term Test is the second half's too.
     if period.half is TermHalf.FIRST_HALF and set(scores) & set(marks.CARRIED_COLUMNS):
@@ -587,7 +587,7 @@ async def edit_entry(
             db, actor, entry, period=period, class_id=offering.class_id
         )
         if second is not None:
-            await _regrade_against_snapshot(db, actor, second)
+            await _regrade_against_snapshot(db, actor, second, half=TermHalf.SECOND_HALF)
 
     await db.flush()
     await db.refresh(entry)
@@ -626,7 +626,7 @@ async def edit_entry(
 
 
 async def _regrade_against_snapshot(
-    db: AsyncSession, actor: User, entry: ResultEntry
+    db: AsyncSession, actor: User, entry: ResultEntry, *, half: TermHalf
 ) -> str | None:
     """Re-resolve this row's grade against the scale it was frozen against.
 
@@ -639,6 +639,12 @@ async def _regrade_against_snapshot(
     average and the live grade follows the active scale as usual (R4).
     """
     if entry.grading_scale_id is None:
+        return None
+    if not grading.is_graded(half):
+        # D139. A first-half row approved before D139 still carries a
+        # letter; its average is now out of 50, so that letter goes rather
+        # than being re-read from bands that describe 0-100.
+        entry.grade_letter = None
         return None
 
     scale = await db.scalar(

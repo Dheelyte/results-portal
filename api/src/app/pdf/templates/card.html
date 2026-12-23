@@ -9,6 +9,8 @@
   - The paper's narrow first column (a group heading, e.g. "ENGLISH",
     stacked one letter per row down its sub-rows) is dropped at the school's
     request (D137); a group's subjects still print together.
+  - The first-half sheet has no GRADES column and no key: its Mid Term Ave.
+    is out of 50 and the bands describe 0-100 (D139).
   - The second-half sheet's cumulative columns read 2ND TERM AVE., 1ST TERM
     AVE., ANNUAL SCORES (AVE.) — second before first.
   - "Times Collected Late" is on the card, so it is here (N6 asks whether the
@@ -25,6 +27,11 @@
     <meta charset="utf-8" />
     <title>{{ card.pupil_name }} — {{ card.subtitle | title }}</title>
     <style>{{ stylesheet }}</style>
+    {# The muted logo behind every page (D140). Here rather than in the
+       stylesheet because the image is inlined, and the stylesheet is a file. #}
+    <style>
+      @page { background: url("{{ watermark }}") no-repeat center / auto 120mm; }
+    </style>
   </head>
   <body>
     <header class="masthead">
@@ -93,7 +100,7 @@
             <th class="subject">SUBJECTS</th>
             {% for key, label in card.columns %}<th>{{ label }}</th>{% endfor %}
             {% for label in card.cumulative_columns %}<th>{{ label }}</th>{% endfor %}
-            <th>GRADES</th>
+            {% if card.graded %}<th>GRADES</th>{% endif %}
           </tr>
         </thead>
         <tbody>
@@ -103,7 +110,7 @@
               <td>{{ card.maxima.get(key) | number }}</td>
             {% endfor %}
             {% for label in card.cumulative_columns %}<td></td>{% endfor %}
-            <td></td>
+            {% if card.graded %}<td></td>{% endif %}
           </tr>
 
           {% for line in card.lines %}
@@ -115,7 +122,7 @@
               {% for label in card.cumulative_columns %}
                 <td>{{ line.cumulative.get(label) | number }}</td>
               {% endfor %}
-              <td class="grade">{{ line.grade | blank }}</td>
+              {% if card.graded %}<td class="grade">{{ line.grade | blank }}</td>{% endif %}
             </tr>
           {% endfor %}
 
@@ -127,7 +134,7 @@
             {% for label in card.cumulative_columns %}
               <td>{{ card.grand_total.get(label) | number }}</td>
             {% endfor %}
-            <td></td>
+            {% if card.graded %}<td></td>{% endif %}
           </tr>
         </tbody>
       </table>

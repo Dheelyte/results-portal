@@ -190,33 +190,12 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 }
 
 /**
- * A binary response as an object URL — the report card PDF (§9).
- *
- * The card's endpoint answers with a 302 to a short-lived signed URL, and
- * `fetch` follows it: the first hop needs the Authorization header this adds,
- * the second needs only the token in the path. The result is a blob the
- * browser can open, print or save.
- *
- * The caller must `URL.revokeObjectURL` when done, or the page holds the
- * whole PDF in memory until it is unloaded.
+ * An address on the API's own origin, outside `/api/v1` — the signed card
+ * download (§9), which a browser opens, previews and saves as a real file
+ * (D140). The path comes from the API, so only the origin is added here.
  */
-export async function requestBlob(path: string, options: RequestOptions = {}): Promise<string> {
-  const { query, token, signal } = options;
-
-  const response = await send(token, (bearer) =>
-    fetch(url(path, query), {
-      signal,
-      credentials: "include",
-      headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
-    }),
-  );
-
-  if (!response.ok) {
-    const failure = await failureFrom(response);
-    throw new ApiError(response.status, failure.message, failure.rows, failure.outstanding);
-  }
-
-  return URL.createObjectURL(await response.blob());
+export function apiAddress(path: string): string {
+  return new URL(path, API_URL).toString();
 }
 
 /* -------------------------------------------------------------------------

@@ -6,7 +6,7 @@
  * adds no shapes of its own.
  */
 
-import { request, requestBlob, type Schemas } from "./client";
+import { apiAddress, request, type Schemas } from "./client";
 
 export type AcademicSession = Schemas["AcademicSessionRead"];
 export type Term = Schemas["TermRead"];
@@ -82,15 +82,20 @@ export function adminApi(token: string) {
     withholdReport: (reportId: string, reason: string) =>
       send<ReportState>("POST", `/reports/${reportId}/withhold`, { reason }),
 
-    /** The printable card (§9), as a blob URL the browser can open.
+    /** The printable card (§9) as a five-minute signed address (D140).
      *
-     *  Not a plain link: the endpoint needs an Authorization header and a
-     *  browser following an anchor sends none. `fetch` carries the header,
-     *  follows the 302 to the signed URL itself, and hands back the PDF —
-     *  which is then a blob the viewer or the print dialog can take.
+     *  The card endpoint needs an Authorization header, which a link can't
+     *  carry, so the address is asked for here and then opened, framed or
+     *  saved like any other file. A `blob:` copy, which this used to make,
+     *  couldn't be saved once it was released and had no real address.
      */
-    cardBlobUrl: (pupilId: string, termId: string, half: "first_half" | "second_half") =>
-      requestBlob(`/pupils/${pupilId}/card`, { token, query: { term_id: termId, half } }),
+    cardLink: async (pupilId: string, termId: string, half: "first_half" | "second_half") => {
+      const link = await get<{ url: string; expires_in_seconds: number }>(
+        `/pupils/${pupilId}/card/link`,
+        { term_id: termId, half },
+      );
+      return { view: apiAddress(link.url), save: apiAddress(`${link.url}?download=true`) };
+    },
 
     /** The ids `editEntry` needs — §7 lists the PATCH and no way to reach
      *  one (D75). */

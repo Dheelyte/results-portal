@@ -66,8 +66,8 @@ async def test_a_stale_average_is_rewritten(session: AsyncSession, world, stale)
 
     assert outcome.changed == 1
     await session.refresh(stale.entry)
-    # 30 earned of 50 obtainable.
-    assert stale.entry.period_average == Decimal("60.00")
+    # 30 earned of 50 obtainable, as a Mid Term Ave. out of 50 (D139).
+    assert stale.entry.period_average == Decimal("30.00")
 
 
 async def test_a_dry_run_writes_nothing(session: AsyncSession, world, stale) -> None:
@@ -93,6 +93,47 @@ async def test_an_approved_row_is_never_recomputed(session: AsyncSession, world,
     assert outcome.skipped_approved == 1
     await session.refresh(stale.entry)
     assert stale.entry.period_average == Decimal("1.00")
+
+
+async def test_an_approved_first_half_row_moves_only_when_asked(
+    session: AsyncSession, world, stale
+) -> None:
+    """D139: a first-half row approved before the Mid Term Ave. went out of
+    50 holds the old figure and a letter nothing prints. The operator may
+    move it, explicitly; the default still leaves every approved row alone."""
+    stale.entry.grade_letter = "B"
+    await session.commit()
+
+    assert (await recompute(session)).skipped_approved == 1
+
+    dry = await recompute(session, approved_first_half=True, dry_run=True)
+    assert dry.approved_first_half == 1
+    await session.refresh(stale.entry)
+    assert stale.entry.grade_letter == "B"
+
+    outcome = await recompute(session, approved_first_half=True)
+
+    assert outcome.approved_first_half == 1
+    assert outcome.changed == 1
+    await session.refresh(stale.entry)
+    assert stale.entry.period_average == Decimal("30.00")
+    assert stale.entry.grade_letter is None
+    assert stale.entry.grading_scale_id is None
+
+
+async def test_the_first_half_flag_never_touches_an_approved_second_half_row(
+    session: AsyncSession, world, stale
+) -> None:
+    stale.period.half = TermHalf.SECOND_HALF
+    stale.entry.grade_letter = "E"
+    await session.commit()
+
+    outcome = await recompute(session, approved_first_half=True)
+
+    assert outcome.changed == 0
+    assert outcome.skipped_approved == 1
+    await session.refresh(stale.entry)
+    assert stale.entry.grade_letter == "E"
 
 
 async def test_a_sheet_with_no_maxima_is_skipped_and_counted(

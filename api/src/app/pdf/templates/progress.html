@@ -13,6 +13,11 @@
     <meta charset="utf-8" />
     <title>{{ card.pupil_name }} — {{ card.title | title }}</title>
     <style>{{ stylesheet }}</style>
+    {# The muted logo behind every page (D140). Here rather than in the
+       stylesheet because the image is inlined, and the stylesheet is a file. #}
+    <style>
+      @page { background: url("{{ watermark }}") no-repeat center / auto 120mm; }
+    </style>
   </head>
   <body>
     <header class="masthead">

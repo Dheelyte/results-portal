@@ -383,10 +383,25 @@ Scores = Mapping[str, decimal.Decimal | None]
 AVERAGE_PLACES = decimal.Decimal("0.01")
 
 
+# The first half's *Mid Term Ave.* is out of 50, not 100 (D139): the school
+# asked for it, and the card prints 50 as its Marks Obtainable. The second
+# half's *Total Weighted Average* stays a percentage, which is what the grade
+# bands describe.
+MID_TERM_AVERAGE_OUT_OF = decimal.Decimal(50)
+
+
 def _percentage_of_obtainable(
-    columns: Sequence[str], scores: Scores, maxima: Scores
+    columns: Sequence[str],
+    scores: Scores,
+    maxima: Scores,
+    *,
+    out_of: decimal.Decimal = HIGHEST_SCORE,
 ) -> decimal.Decimal | None:
-    """The shared placeholder body. See the note above before editing."""
+    """The shared placeholder body. See the note above before editing.
+
+    `out_of` scales the result: 100 for a percentage, 50 for the first
+    half's mid-term average (D139).
+    """
     applicable = [column for column in columns if maxima.get(column) is not None]
 
     obtainable = sum(
@@ -404,13 +419,18 @@ def _percentage_of_obtainable(
         start=decimal.Decimal(0),
     )
 
-    percentage = earned / obtainable * HIGHEST_SCORE
+    percentage = earned / obtainable * out_of
     return percentage.quantize(AVERAGE_PLACES, rounding=decimal.ROUND_HALF_UP)
 
 
 def mid_term_average(scores: Scores, maxima: Scores) -> decimal.Decimal | None:
-    """*Mid Term Ave.* — the first-half sheet's figure. ⚠ PLACEHOLDER (N3)."""
-    return _percentage_of_obtainable(COLUMNS_BY_HALF[TermHalf.FIRST_HALF], scores, maxima)
+    """*Mid Term Ave.* — the first-half sheet's figure, out of 50 (D139).
+
+    The pupil's marks as a share of the marks obtainable, scaled to 50.
+    """
+    return _percentage_of_obtainable(
+        COLUMNS_BY_HALF[TermHalf.FIRST_HALF], scores, maxima, out_of=MID_TERM_AVERAGE_OUT_OF
+    )
 
 
 def total_weighted_average(scores: Scores, maxima: Scores) -> decimal.Decimal | None:
@@ -436,6 +456,18 @@ def period_average(half: TermHalf, scores: Scores, maxima: Scores) -> decimal.De
 # ---------------------------------------------------------------------------
 # R4 — the grade
 # ---------------------------------------------------------------------------
+
+
+def is_graded(half: TermHalf) -> bool:
+    """Whether a sheet's rows carry a grade at all (D139).
+
+    Only the second half's. The first half's average is out of 50 and the
+    bands describe 0-100, so a letter read from it would be wrong; the
+    school asked for the first-half card's GRADES column to go. Every
+    writer and reader of a grade asks this first, so no first-half row is
+    ever given a letter.
+    """
+    return half is TermHalf.SECOND_HALF
 
 
 def banded_value(average: decimal.Decimal) -> decimal.Decimal:
