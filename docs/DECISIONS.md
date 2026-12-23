@@ -3358,14 +3358,14 @@ At the school's request, a partial answer to N3:
 
 At the school's request:
 
-- **A muted watermark.** The logo's mark (the blocks and hand) sits at the
-  centre of every page of the card and of the early-years report, 120mm
-  tall at 10% opacity, as an `@page` background. The fading is baked into
-  `pdf/templates/watermark.png` (made from `web/public/logo-mark.png`), so
-  the PDF carries one plain image. The full logo was tried first; its
-  lettering behind the score table competed with the figures, so the mark
-  alone is used. The card's shaded rows and boxes became translucent, so
-  the watermark shows through them instead of being cut out.
+- **A muted watermark.** The full logo sits at the centre of every page of
+  the card and of the early-years report, 160mm wide at 8% opacity, as an
+  `@page` background. The fading is baked into `pdf/templates/watermark.png`
+  (made from `web/public/logo.png`), so the PDF carries one plain image. The
+  logo's mark alone was used first, because the lettering sits behind the
+  score table's figures; the school preferred the full logo. The card's
+  shaded rows and boxes became translucent, so the watermark shows through
+  them instead of being cut out.
 - **View, then download.** The parent's card has two buttons: *View PDF*
   opens `/children/{pupil}/{term}/pdf`, which frames the file, and
   *Download PDF* saves it (`/api/reports/…?download=1`, an attachment).
@@ -3403,3 +3403,31 @@ that admins be able to approve, as well as the head teacher.
   approve a class and then publish it alone. And whoever approves may have
   taught in the class. The school chose both knowingly; the audit log still
   records who approved and who published.
+
+### D142 — Share and Download under the PDF; hour-long links; phones open the file
+
+At the school's request:
+
+- **Share and Download are the main actions**, as large buttons directly
+  under the PDF, on the parent's *View PDF* page and in the admin's
+  *printable card* panel (one component, `components/pdf-frame.tsx`). The
+  admin panel's *Open in a new tab* link and its "These links last five
+  minutes…" line are gone.
+- **Share sends the file, not a link.** A parent's link works only while
+  they are signed in, and a staff link is a signed URL that shouldn't
+  travel, so the PDF itself goes to the device's share sheet (WhatsApp,
+  email, …) through `navigator.share({ files })`. It is fetched when the
+  viewer opens, because a phone allows sharing only straight from a tap.
+  Where a browser can't share files (most desktops) only Download shows.
+  The file is named after the pupil, term and half.
+- **Signed links last an hour**, not §7's five minutes
+  (`links.DEFAULT_TTL_SECONDS`), long enough to read a previewed card and
+  then save or share it. Still short enough that a link copied elsewhere
+  soon stops working.
+- **Phones open the file instead of framing it.** Phone browsers show only
+  the first page of a framed PDF, Safari on an iPhone included even though
+  it reports a viewer. So a touch screen (`pointer: coarse`), or any
+  browser with no PDF viewer, gets *Open the PDF*, which opens the
+  device's own viewer showing every page. Drawing every page in the page
+  needs a library (PDF.js, or server-side page images with pypdfium2); the
+  school chose not to add one.

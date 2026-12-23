@@ -5,7 +5,7 @@ demand, cache the artifact." So that is what happens — a card is rendered the
 first time it is asked for, stored under §9's versioned key, and served from
 the store afterwards.
 
-The link a parent follows is signed and expires in five minutes
+The link a parent follows is signed and expires in an hour (D142)
 (`app/pdf/links.py`). The file itself is never reachable by guessing: §9 is
 explicit that "a guessable public URL would let anyone enumerate the school's
 results".
@@ -127,7 +127,7 @@ async def signed_link(
     term_id: uuid.UUID,
     half: TermHalf,
 ) -> str:
-    """A five-minute URL path for this pupil's card (§7: "302 → signed URL").
+    """An hour-long URL path for this pupil's card (§7: "302 → signed URL", D142).
 
     The card is generated here rather than behind the redirect, so a parent
     who follows the link gets a file rather than a spinner — and so a

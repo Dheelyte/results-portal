@@ -689,7 +689,7 @@ async def test_staff_get_the_signed_link_itself(client, headers_for, card_world)
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["url"].startswith("/reports/download/")
-    assert body["expires_in_seconds"] == 300
+    assert body["expires_in_seconds"] == 3600  # an hour (D142)
     pdf = await client.get(body["url"])
     assert pdf.status_code == 200
     assert pdf.content[:5] == b"%PDF-"

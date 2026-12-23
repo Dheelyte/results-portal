@@ -1065,7 +1065,7 @@ GET    /audit?entity_type=&entity_id=
 GET    /my/children
 GET    /my/children/{pupil_id}/reports
 GET    /my/children/{pupil_id}/reports/{term_id}
-GET    /my/children/{pupil_id}/reports/{term_id}/pdf  # 302 → signed URL, 5 min TTL
+GET    /my/children/{pupil_id}/reports/{term_id}/pdf  # 302 → signed URL, 1 hour TTL (D142)
 POST   /my/children/{pupil_id}/reports/{term_id}/acknowledge
 ```
 

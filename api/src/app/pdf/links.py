@@ -18,8 +18,9 @@ Three properties, each one a test:
   there is no way to construct a token, so enumeration gets a 403 rather than
   a file.
 - **An expired token is refused**, even though the signature is still good.
-  §7 puts the TTL at five minutes: long enough to click a link, short enough
-  that a URL copied into a WhatsApp group stops working before it spreads.
+  §7 put the TTL at five minutes; the school asked for longer (D142), so it
+  is an hour: long enough to read a previewed card and then save it, still
+  short enough that a URL copied into a WhatsApp group soon stops working.
 - **A tampered token is refused.** The signature covers the key *and* the
   expiry, so neither can be edited without invalidating the other.
 
@@ -37,8 +38,8 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-# §7: "302 → signed URL, 5 min TTL".
-DEFAULT_TTL_SECONDS = 300
+# §7 said five minutes; an hour since D142.
+DEFAULT_TTL_SECONDS = 60 * 60
 
 SEPARATOR = "."
 

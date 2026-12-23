@@ -7,7 +7,7 @@
  * it reads the web session's cookie, asks the API for the card, and streams
  * the PDF back.
  *
- * The API's own route answers with a 302 to a five-minute signed URL
+ * The API's own route answers with a 302 to an hour-long signed URL
  * (`app/pdf/links.py`). `fetch` follows that hop server-side, so the signed
  * URL never reaches the browser at all — one fewer thing that can be copied
  * out of an address bar and pasted into a group chat.

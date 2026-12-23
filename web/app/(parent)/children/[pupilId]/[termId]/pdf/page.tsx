@@ -7,7 +7,6 @@
  * is never a `blob:` address, only a real one.
  */
 
-import { Download } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { PdfFrame } from "@/components/pdf-frame";
@@ -62,18 +61,24 @@ export default async function ReportPdfPage({
         back={{ href: cardPage, label: "Back to the result" }}
         title={early ? report.term_label : `${report.term_label} · ${halfLabel(half)}`}
         description={pupilName}
-        actions={
-          <a
-            href={`${file}&download=1`}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-base font-medium text-[var(--brand-contrast)] shadow-sm transition hover:bg-[var(--brand-strong)]"
-          >
-            <Download aria-hidden className="size-5" />
-            Download PDF
-          </a>
-        }
       />
 
-      <PdfFrame src={file} title={`${pupilName}'s report`} />
+      {/* Share and Download sit under the PDF: the page's two main actions (D142). */}
+      <PdfFrame
+        src={file}
+        downloadHref={`${file}&download=1`}
+        filename={fileName(
+          [pupilName, report.term_label, early ? null : halfLabel(half)],
+        )}
+        title={`${pupilName}'s report`}
+      />
     </>
   );
+}
+
+/** "Okafor Ada — First Term 2026-2027 — First half.pdf": what the shared or
+ *  saved file is called. Characters a file system refuses become "-". */
+function fileName(parts: (string | null)[]): string {
+  const name = parts.filter(Boolean).join(" — ");
+  return `${name.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`;
 }

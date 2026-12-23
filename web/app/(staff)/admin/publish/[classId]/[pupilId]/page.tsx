@@ -38,6 +38,7 @@ import {
 } from "@/components/ui";
 import type { AdminApi, CorrectableRow } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
+import { PdfFrame } from "@/components/pdf-frame";
 import { useAdminApi } from "@/lib/api/use-admin";
 import { HALF_LABELS, joinParts, TERM_LABELS } from "@/lib/format";
 import { useResource } from "@/lib/use-async";
@@ -135,7 +136,7 @@ export default function PupilCorrectionsPage() {
 
       {done ? <Notice tone="success">{done}</Notice> : null}
 
-      <CardDownloads api={api} pupilId={pupilId} termId={termId} />
+      <CardDownloads api={api} pupilId={pupilId} termId={termId} pupilName={report.name} />
 
       <Panel
         title="Scores"
@@ -294,7 +295,7 @@ function CorrectionForm({
  * address (D140).
  *
  * The card endpoint needs an Authorization header, which a link can't carry,
- * so the API hands over its five-minute signed URL and the browser does the
+ * so the API hands over its hour-long signed URL and the browser does the
  * rest. Before D140 the PDF was fetched into a `blob:` address, which had no
  * real name and couldn't be saved once it was released.
  */
@@ -302,10 +303,12 @@ function CardDownloads({
   api,
   pupilId,
   termId,
+  pupilName,
 }: {
   api: AdminApi;
   pupilId: string;
   termId: string;
+  pupilName: string;
 }) {
   type Half = "first_half" | "second_half";
   const [busy, setBusy] = useState<Half | null>(null);
@@ -324,15 +327,11 @@ function CardDownloads({
     }
   }
 
-  // A browser without a built-in PDF viewer (most phones) shows nothing in a
-  // frame, so it gets the buttons alone.
-  const canPreview = typeof navigator !== "undefined" && navigator.pdfViewerEnabled !== false;
-
   return (
     <Panel
       title="The printable card"
       icon={FileDown}
-      description="§9's card, exactly as a parent would download it. Choose a half to preview it here."
+      description="§9's card, exactly as a parent would download it. Choose a half to preview it, then share or download it."
     >
       <div className="flex flex-wrap items-center gap-2">
         {(["first_half", "second_half"] as const).map((half) => (
@@ -354,34 +353,16 @@ function CardDownloads({
         </div>
       ) : null}
       {shown ? (
-        <div className="mt-4 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <a
-              href={shown.view}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-[var(--brand)] underline underline-offset-2"
-            >
-              Open in a new tab
-            </a>
-            <a
-              href={shown.save}
-              className="font-medium text-[var(--brand)] underline underline-offset-2"
-            >
-              Download
-            </a>
-            <span className="text-[var(--muted)]">
-              These links last five minutes; choose the half again for fresh ones.
-            </span>
-          </div>
-          {canPreview ? (
-            <iframe
-              key={shown.view}
-              src={shown.view}
-              title={`The card, ${shown.half === "first_half" ? "first" : "second"} half term`}
-              className="h-[80vh] w-full rounded-lg border border-[var(--border)] bg-white"
-            />
-          ) : null}
+        <div className="mt-4">
+          {/* Share and Download under the preview: the panel's main actions (D142). */}
+          <PdfFrame
+            src={shown.view}
+            downloadHref={shown.save}
+            filename={`${pupilName.replace(/[\\/:*?"<>|]+/g, "-")} — ${
+              shown.half === "first_half" ? "First" : "Second"
+            } half term.pdf`}
+            title={`The card, ${shown.half === "first_half" ? "first" : "second"} half term`}
+          />
         </div>
       ) : null}
     </Panel>

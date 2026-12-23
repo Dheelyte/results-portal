@@ -9,7 +9,7 @@ The download route is **deliberately outside `/api/v1` and deliberately
 unauthenticated**. The signed token is the authority: that is what makes the
 link usable by a browser's download manager, a print dialog and a PDF viewer,
 none of which carry an Authorization header. It is also why the token lasts
-five minutes and why a guessed key gets nothing (§9).
+an hour (D142) and why a guessed key gets nothing (§9).
 
 Mounting it outside the versioned prefix keeps it out of
 `test_route_coverage.py`'s capability scan by construction rather than by
@@ -36,7 +36,7 @@ download_router = APIRouter(tags=["report card"])
 HalfQuery = Annotated[TermHalf, Query(description="Which half term's sheet.")]
 TermQuery = Annotated[uuid.UUID, Query(description="Which term.")]
 
-# §7: "302 → signed URL, 5 min TTL".
+# §7: "302 → signed URL" (an hour's TTL since D142).
 DOWNLOAD_PATH = "/reports/download"
 
 
@@ -52,7 +52,7 @@ async def my_childs_card(
     term_id: uuid.UUID,
     half: HalfQuery = TermHalf.SECOND_HALF,
 ) -> RedirectResponse:
-    """A parent's own child's card, as a five-minute link.
+    """A parent's own child's card, as an hour-long link (D142).
 
     `scoped_term_reports` filters a parent to published rows, so a withheld
     card is simply not found — R12 again: invisible, not forbidden.

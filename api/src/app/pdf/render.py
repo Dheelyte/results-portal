@@ -109,7 +109,7 @@ def logo_data_uri() -> str:
 
 
 def watermark_data_uri() -> str:
-    """The logo's mark at 10% opacity, centred behind every page (D140).
+    """The full logo at 8% opacity, centred behind every page (D140).
 
     The fading is baked into the image rather than done with CSS opacity, so
     the PDF carries one plain image and text printed over it stays crisp.
