@@ -6,6 +6,7 @@
  * "Opening one shows each pupil's card as the parent will see it, with fields
  * for the remark, the optional position text, and, in third term, the
  * promotion decision. Approve, or return with a note."
+ * (The position field was dropped with the card's Position line, D138.)
  *
  * Two things this screen is careful about:
  *
@@ -272,7 +273,6 @@ function PupilCard({
   }) => Promise<void>;
 }) {
   const [remark, setRemark] = useState(card.head_teacher_remark ?? "");
-  const [position, setPosition] = useState(card.position_text ?? "");
   const [promotion, setPromotion] = useState(card.promotion_decision ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -384,19 +384,6 @@ function PupilCard({
           />
 
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Position (in grades)</span>
-              <Input
-                value={position}
-                onChange={(event) => {
-                  setPosition(event.target.value);
-                  setSaved(false);
-                }}
-                disabled={!editable}
-                placeholder="Optional"
-              />
-            </label>
-
             {promotionApplies ? (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium">Promotion</span>
@@ -424,7 +411,6 @@ function PupilCard({
                   await onSave({
                     pupil_id: card.pupil_id,
                     head_teacher_remark: remark.trim() === "" ? null : remark,
-                    position_text: position.trim() === "" ? null : position,
                     ...(promotionApplies
                       ? { promotion_decision: promotion.trim() === "" ? null : promotion }
                       : {}),

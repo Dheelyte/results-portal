@@ -6,10 +6,9 @@
 
   - The heading is "CONTINUOUS ASSESSMENT FOR {TERM} TERM" with "{HALF} HALF
     TERM" beneath. One card per half term.
-  - "ENGLISH" is printed as upright letters stacked one per row down a cell
-    spanning its five sub-rows. Not rotated text — the photograph shows
-    separate letters, and WeasyPrint's support for vertical writing modes is
-    thin enough that matching the paper is both easier and more faithful.
+  - The paper's narrow first column (a group heading, e.g. "ENGLISH",
+    stacked one letter per row down its sub-rows) is dropped at the school's
+    request (D137); a group's subjects still print together.
   - The second-half sheet's cumulative columns read 2ND TERM AVE., 1ST TERM
     AVE., ANNUAL SCORES (AVE.) — second before first.
   - "Times Collected Late" is on the card, so it is here (N6 asks whether the
@@ -41,14 +40,13 @@
     <section class="identity">
       <div class="column">
         <p><span class="label">Name of Pupil:</span> <span class="value">{{ card.pupil_name }}</span></p>
-        <p><span class="label">Overall Percentage:</span> <span class="value">{{ card.overall_percentage | number }}</span></p>
         <p><span class="label">Class:</span> <span class="value">{{ card.class_name }}</span></p>
         <p><span class="label">No. in Class:</span> <span class="value">{{ card.no_in_class | blank }}</span></p>
       </div>
       <div class="column">
         <p><span class="label">Date:</span> <span class="value">{{ card.date | date }}</span></p>
-        <p><span class="label">Position (In grades):</span> <span class="value">{{ card.position_text | blank }}</span></p>
         <p><span class="label">Year/Session:</span> <span class="value">{{ card.session_name }}</span></p>
+        <p><span class="label">Overall Percentage:</span> <span class="value">{{ card.overall_percentage | number }}</span></p>
       </div>
     </section>
 
@@ -69,16 +67,14 @@
       <table class="boxed growth">
         <caption>2. HEALTH AND PHYSICAL GROWTH</caption>
         <thead>
-          <tr><th></th><th colspan="2">HEIGHT</th><th colspan="2">WEIGHT</th></tr>
+          <tr><th colspan="2">HEIGHT</th><th colspan="2">WEIGHT</th></tr>
           <tr>
-            <th></th>
             <th>Beginning of Term</th><th>End of Term</th>
             <th>Beginning of Term</th><th>End of Term</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row"></th>
             <td>{{ card.height_start_m | number }} m</td>
             <td>{{ card.height_end_m | number }} m</td>
             <td>{{ card.weight_start_kg | number }} kg</td>
@@ -94,7 +90,6 @@
       <table class="boxed scores">
         <thead>
           <tr>
-            <th class="group-rail"></th>
             <th class="subject">SUBJECTS</th>
             {% for key, label in card.columns %}<th>{{ label }}</th>{% endfor %}
             {% for label in card.cumulative_columns %}<th>{{ label }}</th>{% endfor %}
@@ -103,7 +98,6 @@
         </thead>
         <tbody>
           <tr class="maxima">
-            <th class="group-rail"></th>
             <th scope="row" class="subject">MARKS OBTAINABLE</th>
             {% for key, label in card.columns %}
               <td>{{ card.maxima.get(key) | number }}</td>
@@ -114,16 +108,6 @@
 
           {% for line in card.lines %}
             <tr>
-              {% if line.starts_group %}
-                {# The spanning heading: upright letters, one per row, exactly
-                   as the paper prints it. R7 keeps the heading out of
-                   class_subjects, so it is drawn from its children. #}
-                <th class="group-rail" rowspan="{{ line.group_size }}">
-                  {% for letter in line.group_name or "" %}{{ letter }}<br />{% endfor %}
-                </th>
-              {% elif not line.in_group %}
-                <th class="group-rail"></th>
-              {% endif %}
               <th scope="row" class="subject">{{ line.name }}</th>
               {% for key, label in card.columns %}
                 <td>{{ line.values.get(key) | number }}</td>
@@ -136,7 +120,6 @@
           {% endfor %}
 
           <tr class="grand-total">
-            <th class="group-rail"></th>
             <th scope="row" class="subject">GRAND TOTAL</th>
             {% for key, label in card.columns %}
               <td>{{ card.grand_total.get(key) | number }}</td>
@@ -193,10 +176,6 @@
       <p class="signatures">
         Parent&rsquo;s Name: __________________
         &nbsp;&nbsp; Signature: __________________
-      </p>
-      <p class="return">
-        (Please return this card to the School on
-        {{ card.return_date | date }} when next term begins)
       </p>
     </section>
   </body>

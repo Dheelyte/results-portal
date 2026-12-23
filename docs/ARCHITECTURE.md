@@ -126,8 +126,9 @@ Weight beginning and end of term (kg)
 | J | Performance |
 
 **Footer:** Class Teacher's Comment + signature · Head Teacher's Comment +
-signature · Parent's Name + signature · "Please return this card to the School
-on ______ when next term begins"
+signature · Parent's Name + signature. (The paper's "Please return this card
+to the School on ______ when next term begins" was dropped at the school's
+request, D137.)
 
 Note the narrative section A uses **seven coarse curriculum areas**, which are
 not the same list as the eighteen scored subjects. Both lists must exist.
@@ -139,10 +140,9 @@ of this document said seventeen throughout and sized the teacher workload at
 photographs are the authority here and they show sixteen. See
 `docs/DECISIONS.md` D27.
 
-**⚠ UNCONFIRMED:** whether *Position (In grades)* is filled in. The school said
-they do not rank pupils; the card has the field. Until answered, store it as a
-nullable free-text field that a head teacher may type into, and **never compute
-a rank**.
+*Position (In grades)* is no longer printed (D138): the school asked for the
+field to be removed. `position_text` stays in the data, unused by the card.
+**Never compute a rank** still holds.
 
 ### 1.5 Subjects
 
@@ -971,8 +971,9 @@ Return a structured list of what is missing, by subject, by pupil and by
 section. "Cannot submit" with no explanation generates support calls every term.
 
 ### R11 — Position
-Never computed. `position_text` is free text the head teacher may optionally
-enter. There is no ranking query anywhere in this codebase.
+Never computed. `position_text` is free text, and since D138 neither printed
+nor entered on the review screen. There is no ranking query anywhere in this
+codebase.
 
 ### R12 — Publication
 Publishing acts on a class, with an optional list of pupils to hold back.
@@ -1271,13 +1272,14 @@ the specification; match them before improving anything.
 Structure, in order:
 
 1. **Header** — school name, logo, term and half-term title
-2. Date · Name of Pupil · Overall Percentage · Position · Class · Year/Session ·
-   No. in Class (House was dropped at the school's request, D135)
+2. Date · Name of Pupil · Overall Percentage · Class · Year/Session ·
+   No. in Class (House and Position were dropped at the school's request,
+   D135, D138)
 3. **1. Attendance Record** — opened, present, absent, collected late
 4. **2. Health and Physical Growth** — height and weight, start and end of term
 5. **3. Cognitive Ability** — the score table, Marks Obtainable row at the top,
-   English as a spanning group heading over its five sub-rows, Grand Total at
-   the foot
+   English's five sub-rows kept together (the paper's narrow heading column
+   was dropped at the school's request, D137), Grand Total at the foot
 6. **Key** — the grade bands in force for that report, printed from the
    snapshotted scale, not the current one
 7. **Assessment pages** — the sixteen narrative sections, A through J, with

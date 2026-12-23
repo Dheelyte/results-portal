@@ -461,13 +461,12 @@ async def test_the_heading_is_the_cards_own_wording(session, card_world) -> None
     assert "FIRST HALF TERM" in text
 
 
-async def test_english_spans_its_sub_rows(session, card_world) -> None:
-    """§9: "English as a spanning group heading over its five sub-rows".
-
-    R7 keeps the heading out of `class_subjects`, so it is drawn from its
-    children — and the paper prints it as upright stacked letters, which is
-    what the extracted text shows.
-    """
+async def test_english_sub_rows_print_together_without_the_heading_column(
+    session, card_world
+) -> None:
+    """§9's group heading is still worked out from its children (R7), but the
+    stacked-letter column it printed in is gone at the school's request (D137);
+    the sub-rows still sit together."""
     card = await reportcard.build(
         session,
         card_world.admin,
@@ -482,7 +481,9 @@ async def test_english_spans_its_sub_rows(session, card_world) -> None:
     assert english[0].group_size == 2
     assert english[1].group_name is None, "only the first row opens the span"
 
-    assert "\nE\nN\nG\nL\nI\nS\nH\n" in extract(render.render_pdf(card))
+    text = extract(render.render_pdf(card))
+    assert "\nE\nN\nG\nL\nI\nS\nH\n" not in text
+    assert "LANGUAGE ARTS 7 8 15" in text
 
 
 async def test_the_key_comes_from_the_snapshotted_scale(session, card_world) -> None:

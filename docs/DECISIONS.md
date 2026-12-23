@@ -3278,3 +3278,50 @@ approved), since those sheets must stay as the head teacher reviewed them.
 Otherwise the blank rows are deleted with the offering. When scores do
 exist, the message says to clear them on the score sheet first instead of
 suggesting retirement.
+
+### D137 — The card loses its heading column and its return line
+
+At the school's request:
+
+- **The Cognitive Ability table's first column is gone.** It carried a
+  group heading (English) as stacked letters down its sub-rows, 4mm wide.
+  The sub-rows still print together (D135); the heading is no longer
+  printed. The parent's on-screen card, which prefixes each sub-row with
+  the heading instead of a column, is unchanged.
+- **The subject column is 48mm**, from 30mm, so a name of about thirty
+  capitals (the school's longest, "Physical/Health Education", is 27) fits
+  on one line. A longer name wraps at a space rather than printing over
+  the scores beside it.
+- **"Please return this card to the School on … when next term begins"**
+  is no longer printed on the card or the parent's on-screen card. The
+  calendar's *Card returned on* date and `return_date` stay, unused by the
+  card, so nothing is lost if the school wants the line back.
+
+### D138 — Position removed; the card gets colour and larger type
+
+At the school's request:
+
+- **Position (In grades) is gone** from the printed card, the parent's
+  on-screen card and the head teacher's review screen. `position_text`
+  stays in the data and the API, unused, so nothing is lost if the school
+  wants it back; rule 5 (no ranking) is untouched. The header is now two
+  columns of three: Name, Class, No. in Class | Date, Year/Session,
+  Overall Percentage.
+- **The PDF takes the logo's colours.** Rose (#a8456f, the logo's pink
+  darkened until white text on it reads comfortably), pink and charcoal:
+  rose table headings with white text, a blush identity box and footer,
+  pink rules under the masthead and beside each section title, zebra rows,
+  a shaded Marks Obtainable row and a ruled Grand Total. The growth table's
+  empty first column is gone.
+- **Larger type, for older parents reading on phones.** Body 7.5pt → 10.5pt,
+  the score table 6.3pt → 9pt (headings 5.8pt → 7.5pt), the masthead
+  12pt → 15pt. To fit, the score table uses the automatic layout instead
+  of a fixed one: a figure never breaks across lines, a heading breaks only
+  between words, and subject names stay on one line (D137). Checked against
+  a worst-case third-term card (three cumulative columns, four-digit grand
+  totals, "Physical/Health Education"): it fits the page width.
+- **The on-screen card** uses the portal's own colours (navy and gold), not
+  the PDF's pink, so it works in the dark theme: a navy masthead, cards
+  for each section, large attendance and growth figures, grade badges, a
+  shaded totals row, and a subject column that stays put while the figures
+  scroll sideways on a phone. Text is a size up throughout (16px body).

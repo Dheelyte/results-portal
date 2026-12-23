@@ -1,8 +1,10 @@
 /*
   The report card's stylesheet (ARCHITECTURE.md §9).
 
-  A4 portrait, and built to match the photographs in docs/report-card/ rather
-  than to look modern. The paper card is dense ruled boxes; so is this.
+  A4 portrait. The layout follows the photographs in docs/report-card/; the
+  look is the school's own (D138): the rose, pink and charcoal of its logo,
+  and type large enough to read on a phone, since many parents open the PDF
+  there and many of them are older.
 
   Only DejaVu families are named. §9 requires deterministic output, and a PDF's
   text layout depends on the exact fonts available to the renderer — naming a
@@ -10,9 +12,22 @@
   and change every measurement on the page (docs/DECISIONS.md D80).
 */
 
+:root {
+  /* From the logo (D134, D138). Rose is the logo's pink darkened until white
+     text on it is comfortably readable. */
+  --rose: #a8456f;
+  --pink: #e490b4;
+  --blush: #fbeaf2;
+  --blush-faint: #fdf6f9;
+  --ink: #2b2b2b;
+  --charcoal: #545454;
+  --rule: #dcc5cf;
+  --shade: #f2f2f2;
+}
+
 @page {
   size: A4 portrait;
-  margin: 12mm 10mm;
+  margin: 10mm 10mm 12mm;
 }
 
 * {
@@ -21,9 +36,9 @@
 
 body {
   font-family: "DejaVu Sans", sans-serif;
-  font-size: 7.5pt;
-  line-height: 1.25;
-  color: #000;
+  font-size: 10.5pt;
+  line-height: 1.35;
+  color: var(--ink);
   margin: 0;
 }
 
@@ -31,10 +46,12 @@ body {
 
 .masthead {
   display: grid;
-  grid-template-columns: 18mm 1fr 18mm;
-  align-items: start;
+  grid-template-columns: 20mm 1fr 20mm;
+  align-items: center;
   text-align: center;
+  padding-bottom: 3mm;
   margin-bottom: 4mm;
+  border-bottom: 1.5pt solid var(--pink);
 }
 
 /* The school's mark at the left of the title lines (D134). A grid, not
@@ -42,29 +59,35 @@ body {
    in the PDF's text, which is what the golden files read. The empty third
    column balances the mark so the centre doesn't shift. */
 .masthead .logo {
-  height: 16mm;
+  height: 19mm;
   justify-self: start;
 }
 
 .masthead h1 {
   font-family: "DejaVu Serif", serif;
-  font-size: 12pt;
-  margin: 0 0 1mm;
+  font-size: 15pt;
+  color: var(--charcoal);
+  margin: 0 0 1.2mm;
   letter-spacing: 0.02em;
 }
 
 .masthead h2 {
-  font-family: "DejaVu Serif", serif;
-  font-size: 11pt;
+  font-size: 11.5pt;
   font-weight: bold;
+  color: var(--rose);
   margin: 0;
 }
 
 .masthead h3 {
-  font-family: "DejaVu Serif", serif;
+  display: inline-block;
   font-size: 9.5pt;
   font-weight: bold;
-  margin: 0.5mm 0 0;
+  color: var(--rose);
+  background: var(--blush);
+  border-radius: 3mm;
+  padding: 0.6mm 4mm;
+  margin: 1.5mm 0 0;
+  letter-spacing: 0.04em;
 }
 
 /* --- Identity block ---------------------------------------------------- */
@@ -72,7 +95,11 @@ body {
 .identity {
   display: flex;
   gap: 8mm;
-  margin-bottom: 3mm;
+  margin-bottom: 4mm;
+  padding: 2.5mm 4mm 1mm;
+  background: var(--blush-faint);
+  border: 0.6pt solid var(--rule);
+  border-radius: 2mm;
 }
 
 .identity .column {
@@ -80,18 +107,34 @@ body {
 }
 
 .identity p {
-  margin: 0 0 1.6mm;
+  margin: 0 0 1.8mm;
   /* The paper has a ruled line after each label; the value sits on it. */
-  border-bottom: 0.4pt solid #000;
-  padding-bottom: 0.4mm;
+  border-bottom: 0.5pt solid var(--rule);
+  padding-bottom: 0.6mm;
 }
 
 .identity .label {
-  font-weight: bold;
+  color: var(--charcoal);
 }
 
 .identity .value {
   padding-left: 1mm;
+  font-weight: bold;
+}
+
+/* --- Section headings -------------------------------------------------- */
+
+table.boxed caption,
+.cognitive h4,
+.key h4,
+.assessment h4 {
+  font-size: 11pt;
+  font-weight: bold;
+  color: var(--rose);
+  text-align: left;
+  border-left: 2.5pt solid var(--pink);
+  padding: 0 0 0 2mm;
+  margin: 0 0 1.5mm;
 }
 
 /* --- Boxed tables ------------------------------------------------------ */
@@ -100,7 +143,7 @@ body {
   display: flex;
   gap: 6mm;
   align-items: flex-start;
-  margin-bottom: 3mm;
+  margin-bottom: 4mm;
 }
 
 table.boxed {
@@ -110,15 +153,12 @@ table.boxed {
 
 table.boxed caption {
   caption-side: top;
-  text-align: left;
-  font-weight: bold;
-  padding-bottom: 1mm;
 }
 
 table.boxed th,
 table.boxed td {
-  border: 0.4pt solid #000;
-  padding: 0.8mm 1.2mm;
+  border: 0.5pt solid var(--rule);
+  padding: 1mm 1.4mm;
   text-align: center;
   vertical-align: middle;
 }
@@ -129,7 +169,7 @@ table.boxed td {
   growth table's 100% spanned the whole row and ran over the attendance table.
 */
 .attendance-box {
-  flex: 0 0 62mm;
+  flex: 0 0 72mm;
 }
 
 .growth-box {
@@ -140,45 +180,66 @@ table.boxed td {
 .attendance th[scope="row"] {
   text-align: left;
   font-weight: normal;
+  background: var(--blush-faint);
 }
 
-.growth th {
-  font-weight: normal;
-  font-size: 6.5pt;
+.attendance td {
+  font-weight: bold;
+  width: 16mm;
+}
+
+.growth thead th {
+  font-weight: bold;
+  font-size: 8pt;
+  color: #fff;
+  background: var(--rose);
+  border-color: var(--rose);
+}
+
+.growth td {
+  font-weight: bold;
 }
 
 /* --- The score table --------------------------------------------------- */
 
-.cognitive h4,
-.key h4,
-.assessment h4 {
-  font-weight: bold;
-  margin: 0 0 1mm;
-  font-size: 8pt;
-}
-
+/* Auto layout: each column takes the width its contents need, so a figure
+   never breaks across lines and a heading breaks only between words. With
+   the fixed layout a third-term card's three extra columns squeezed every
+   column equally and split "1234.56" and "WEIGHTED" in two (D138). */
 table.scores {
-  font-size: 6.3pt;
-  table-layout: fixed;
+  font-size: 9pt;
 }
 
 table.scores th,
 table.scores td {
-  padding: 0.7mm 0.4mm;
-  word-wrap: break-word;
+  padding: 1.1mm 0.7mm;
+  overflow-wrap: normal;
+}
+
+table.scores td {
+  white-space: nowrap;
 }
 
 table.scores thead th {
   font-weight: bold;
-  /* The column headings are tall and narrow on the paper; keeping them short
-     here means the table still fits eight to thirteen columns across A4. */
-  font-size: 5.8pt;
-  line-height: 1.1;
+  /* The column headings are tall and narrow on the paper; keeping them
+     smaller than the figures means the table still fits eight to thirteen
+     columns across A4. */
+  font-size: 7.5pt;
+  line-height: 1.15;
+  color: #fff;
+  background: var(--rose);
+  border-color: var(--rose);
 }
 
 table.scores .subject {
   text-align: left;
-  width: 30mm;
+  padding-left: 1.5mm;
+  /* On one line (D137): the auto layout gives the column the name's width
+     and narrows the figure columns, whose headings wrap between words. The
+     school's longest name, "Physical/Health Education", leaves room to
+     spare even on a third-term card (D138). */
+  white-space: nowrap;
   font-weight: normal;
 }
 
@@ -186,30 +247,34 @@ table.scores thead .subject {
   font-weight: bold;
 }
 
-/* The rail carrying the spanning heading's stacked letters. */
-table.scores .group-rail {
-  width: 4mm;
-  font-weight: bold;
-  font-size: 6pt;
-  line-height: 1.05;
-  vertical-align: top;
-  padding-top: 1mm;
+table.scores tbody tr:nth-child(odd) {
+  background: var(--blush-faint);
 }
 
-table.scores .maxima th[scope="row"],
-table.scores .grand-total th[scope="row"] {
+table.scores .maxima th,
+table.scores .maxima td {
+  background: var(--shade);
+  color: var(--charcoal);
   font-weight: bold;
+}
+
+table.scores .grand-total th,
+table.scores .grand-total td {
+  background: var(--blush);
+  font-weight: bold;
+  border-top: 1pt solid var(--rose);
 }
 
 table.scores .grade {
   font-weight: bold;
+  color: var(--rose);
+  font-size: 10.5pt;
 }
 
 /* --- The key ----------------------------------------------------------- */
 
 .key {
-  margin: 3mm 0;
-  text-align: center;
+  margin: 4mm 0 0;
 }
 
 .key ul {
@@ -218,12 +283,20 @@ table.scores .grade {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 1mm 6mm;
+  gap: 1.5mm 2mm;
+}
+
+.key li {
+  background: var(--blush-faint);
+  border: 0.5pt solid var(--rule);
+  border-radius: 1.5mm;
+  padding: 0.6mm 2mm;
+  font-size: 9pt;
 }
 
 .key .letter {
   font-weight: bold;
+  color: var(--rose);
   display: inline-block;
   min-width: 5mm;
 }
@@ -237,7 +310,8 @@ table.scores .grade {
 
 .assessment .group {
   font-weight: bold;
-  margin: 2mm 0 1mm;
+  color: var(--charcoal);
+  margin: 3mm 0 1mm;
 }
 
 .assessment dl {
@@ -250,23 +324,28 @@ table.scores .grade {
 
 .assessment dt {
   font-weight: bold;
-  margin-top: 1.5mm;
+  color: var(--rose);
+  margin-top: 2mm;
 }
 
 .assessment dd {
-  margin: 0.4mm 0 0;
-  padding-bottom: 0.6mm;
+  margin: 0.5mm 0 0;
+  padding-bottom: 0.8mm;
   /* A written passage sits on a ruled line, as it does on the paper; an
      empty one still shows the line, so a blank section is visible rather
      than invisible. */
-  border-bottom: 0.4pt solid #000;
-  min-height: 4mm;
+  border-bottom: 0.5pt solid var(--rule);
+  min-height: 5mm;
 }
 
 /* --- The footer -------------------------------------------------------- */
 
 .footer {
-  margin-top: 4mm;
+  margin-top: 5mm;
+  padding: 1mm 4mm 3mm;
+  background: var(--blush-faint);
+  border: 0.6pt solid var(--rule);
+  border-radius: 2mm;
   /* Never split the comments and signatures across a page break: a signature
      line on its own page is the kind of thing a school notices. */
   break-inside: avoid;
@@ -274,20 +353,17 @@ table.scores .grade {
 
 .footer dt {
   font-weight: bold;
-  margin-top: 2mm;
+  color: var(--rose);
+  margin-top: 2.5mm;
 }
 
 .footer dd {
-  margin: 0.4mm 0 0;
-  border-bottom: 0.4pt solid #000;
-  min-height: 4mm;
+  margin: 0.5mm 0 0;
+  border-bottom: 0.5pt solid var(--rule);
+  min-height: 5mm;
 }
 
 .footer .signatures {
-  margin: 3mm 0 0;
-}
-
-.footer .return {
-  margin-top: 3mm;
-  font-style: italic;
+  margin: 4mm 0 0;
+  color: var(--charcoal);
 }

@@ -15,6 +15,7 @@
 import { Download, Eye } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Card, PageHeader } from "@/components/ui";
@@ -210,179 +211,200 @@ export default async function ReportPage({
         }
       />
 
-      <header className="text-center">
-        <p className="text-sm">{card.school_name}</p>
-        <h1 className="text-base font-bold">{card.title}</h1>
-        <p className="text-sm font-semibold">{card.subtitle}</p>
-      </header>
+      {/* The card's look (D138): the app's own colours, so it reads in the
+          dark theme too, and type a size up from the rest of the portal —
+          most parents read this on a phone, and many of them are older. */}
+      <Card className="overflow-hidden">
+        <header className="border-b-4 border-[var(--gold)] bg-[var(--brand)] px-4 py-5 text-center text-[var(--brand-contrast)]">
+          <p className="text-base font-medium opacity-90">{card.school_name}</p>
+          <h1 className="mt-1 text-lg font-bold leading-snug">{card.title}</h1>
+          <p className="mt-2 inline-block rounded-full bg-[var(--gold-soft)] px-3 py-0.5 text-sm font-semibold tracking-wide text-[var(--gold)]">
+            {card.subtitle}
+          </p>
+        </header>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-        <Entry label="Name of Pupil" value={card.pupil_name} />
-        <Entry label="Date" value={card.date} />
-        <Entry label="Overall Percentage" value={show(card.overall_percentage)} />
-        <Entry label="Position (In grades)" value={card.position_text} />
-        <Entry label="Class" value={card.class_name} />
-        <Entry label="Year/Session" value={card.session_name} />
-        <Entry label="No. in Class" value={card.no_in_class} />
-      </dl>
-
-      <section>
-        <h2 className="text-sm font-bold">1. Attendance Record</h2>
-        <dl className="grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-4">
-          <Entry label="Times School Opened" value={card.times_school_opened} />
-          <Entry label="Times Present" value={card.times_present} />
-          <Entry label="Times Absent" value={card.times_absent} />
-          <Entry label="Times Collected Late" value={card.times_late} />
+        <dl className="grid grid-cols-1 gap-x-8 gap-y-3 px-4 py-4 sm:grid-cols-2">
+          <Entry label="Name of Pupil" value={card.pupil_name} />
+          <Entry label="Date" value={card.date} />
+          <Entry label="Class" value={card.class_name} />
+          <Entry label="Year/Session" value={card.session_name} />
+          <Entry label="No. in Class" value={card.no_in_class} />
+          <Entry label="Overall Percentage" value={show(card.overall_percentage)} />
         </dl>
-      </section>
+      </Card>
 
-      <section>
-        <h2 className="text-sm font-bold">2. Health and Physical Growth</h2>
-        <dl className="grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-4">
-          <Entry label="Height, start" value={suffix(card.height_start_m, "m")} />
-          <Entry label="Height, end" value={suffix(card.height_end_m, "m")} />
-          <Entry label="Weight, start" value={suffix(card.weight_start_kg, "kg")} />
-          <Entry label="Weight, end" value={suffix(card.weight_end_kg, "kg")} />
-        </dl>
-      </section>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card className="px-4 py-4">
+          <SectionTitle>1. Attendance Record</SectionTitle>
+          <dl className="grid grid-cols-2 gap-3">
+            <Figure label="Times School Opened" value={card.times_school_opened} />
+            <Figure label="Times Present" value={card.times_present} />
+            <Figure label="Times Absent" value={card.times_absent} />
+            <Figure label="Times Collected Late" value={card.times_late} />
+          </dl>
+        </Card>
 
-      <section className="overflow-x-auto">
-        <h2 className="text-sm font-bold">3. Cognitive Ability</h2>
-        <table className="w-full border-collapse text-xs">
-          <thead>
-            <tr>
-              <th className="border border-[var(--border)] p-1 text-left">Subject</th>
-              {card.columns.map(([key, label]) => (
-                <th key={key} className="border border-[var(--border)] p-1">
-                  {label}
+        <Card className="px-4 py-4">
+          <SectionTitle>2. Health and Physical Growth</SectionTitle>
+          <dl className="grid grid-cols-2 gap-3">
+            <Figure label="Height, start of term" value={suffix(card.height_start_m, "m")} />
+            <Figure label="Height, end of term" value={suffix(card.height_end_m, "m")} />
+            <Figure label="Weight, start of term" value={suffix(card.weight_start_kg, "kg")} />
+            <Figure label="Weight, end of term" value={suffix(card.weight_end_kg, "kg")} />
+          </dl>
+        </Card>
+      </div>
+
+      <Card className="px-0 py-4">
+        <div className="px-4">
+          <SectionTitle>3. Cognitive Ability</SectionTitle>
+          <p className="mb-2 text-sm text-[var(--muted)] sm:hidden">
+            Swipe the table sideways to see every column.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-base">
+            <thead>
+              <tr className="bg-[var(--brand)] text-[var(--brand-contrast)]">
+                {/* The subject column stays put while the figures scroll, so
+                    a parent on a phone always knows which row they are on. */}
+                <th className="sticky left-0 z-10 bg-[var(--brand)] px-3 py-2 text-left text-sm font-semibold">
+                  Subject
                 </th>
-              ))}
-              {card.cumulative_columns.map((label) => (
-                <th key={label} className="border border-[var(--border)] p-1">
-                  {label}
-                </th>
-              ))}
-              <th className="border border-[var(--border)] p-1">Grade</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th className="border border-[var(--border)] p-1 text-left font-semibold">
-                Marks Obtainable
-              </th>
-              {card.columns.map(([key]) => (
-                <td key={key} className="border border-[var(--border)] p-1 text-center">
-                  {show(card.maxima[key])}
-                </td>
-              ))}
-              {card.cumulative_columns.map((label) => (
-                <td key={label} className="border border-[var(--border)] p-1" />
-              ))}
-              <td className="border border-[var(--border)] p-1" />
-            </tr>
-
-            {card.lines.map((line) => (
-              <tr key={line.subject_name}>
-                <th className="border border-[var(--border)] p-1 text-left font-normal">
-                  {/* §9: English spans its sub-rows. On a phone a spanning
-                      cell is unreadable, so the heading prefixes the row. */}
-                  {line.in_group && line.group_name ? (
-                    <span className="block text-[0.65rem] font-semibold uppercase text-[var(--muted)]">
-                      {line.group_name}
-                    </span>
-                  ) : null}
-                  {line.subject_name}
+                {card.columns.map(([key, label]) => (
+                  <th key={key} className="px-2 py-2 text-center text-xs font-semibold uppercase leading-tight">
+                    {label}
+                  </th>
+                ))}
+                {card.cumulative_columns.map((label) => (
+                  <th key={label} className="px-2 py-2 text-center text-xs font-semibold uppercase leading-tight">
+                    {label}
+                  </th>
+                ))}
+                <th className="px-3 py-2 text-center text-sm font-semibold">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="bg-[var(--surface-raised)] text-[var(--muted)]">
+                <th className="sticky left-0 z-10 whitespace-nowrap bg-[var(--surface-raised)] px-3 py-2 text-left text-sm font-semibold">
+                  Marks Obtainable
                 </th>
                 {card.columns.map(([key]) => (
-                  <td key={key} className="border border-[var(--border)] p-1 text-center tabular-nums">
-                    {show(line.values[key])}
+                  <td key={key} className="px-2 py-2 text-center font-semibold tabular-nums">
+                    {show(card.maxima[key])}
                   </td>
                 ))}
                 {card.cumulative_columns.map((label) => (
-                  <td key={label} className="border border-[var(--border)] p-1 text-center tabular-nums">
-                    {show(line.cumulative[label])}
+                  <td key={label} />
+                ))}
+                <td />
+              </tr>
+
+              {card.lines.map((line) => (
+                <tr key={line.subject_name} className="border-b border-[var(--border)]">
+                  <th className="sticky left-0 z-10 whitespace-nowrap bg-[var(--surface)] px-3 py-2.5 text-left font-medium">
+                    {/* §9: English spans its sub-rows. On a phone a spanning
+                        cell is unreadable, so the heading prefixes the row. */}
+                    {line.in_group && line.group_name ? (
+                      <span className="block text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+                        {line.group_name}
+                      </span>
+                    ) : null}
+                    {line.subject_name}
+                  </th>
+                  {card.columns.map(([key]) => (
+                    <td key={key} className="px-2 py-2.5 text-center tabular-nums">
+                      {show(line.values[key])}
+                    </td>
+                  ))}
+                  {card.cumulative_columns.map((label) => (
+                    <td key={label} className="px-2 py-2.5 text-center tabular-nums">
+                      {show(line.cumulative[label])}
+                    </td>
+                  ))}
+                  <td className="px-3 py-2.5 text-center">
+                    {line.grade ? (
+                      <span className="inline-block min-w-9 rounded-md bg-[var(--gold-soft)] px-2 py-0.5 font-bold text-[var(--gold)]">
+                        {line.grade}
+                      </span>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+
+              <tr className="border-t-2 border-[var(--brand)] bg-[var(--brand-soft)] font-bold">
+                <th className="sticky left-0 z-10 whitespace-nowrap bg-[var(--brand-soft)] px-3 py-2.5 text-left">
+                  Grand Total
+                </th>
+                {card.columns.map(([key]) => (
+                  <td key={key} className="px-2 py-2.5 text-center tabular-nums">
+                    {show(card.grand_total[key])}
                   </td>
                 ))}
-                <td className="border border-[var(--border)] p-1 text-center font-semibold">
-                  {line.grade ?? ""}
-                </td>
+                {card.cumulative_columns.map((label) => (
+                  <td key={label} className="px-2 py-2.5 text-center tabular-nums">
+                    {show(card.grand_total[label])}
+                  </td>
+                ))}
+                <td />
               </tr>
-            ))}
+            </tbody>
+          </table>
+        </div>
 
-            <tr>
-              <th className="border border-[var(--border)] p-1 text-left font-semibold">
-                Grand Total
-              </th>
-              {card.columns.map(([key]) => (
-                <td key={key} className="border border-[var(--border)] p-1 text-center tabular-nums">
-                  {show(card.grand_total[key])}
-                </td>
+        {card.key.length > 0 ? (
+          <div className="px-4 pt-4">
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
+              Key
+            </h3>
+            <ul className="flex flex-wrap gap-2">
+              {card.key.map(([letter, remark, range]) => (
+                <li
+                  key={letter}
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1 text-sm"
+                >
+                  <span className="font-bold text-[var(--gold)]">{letter}</span> = {remark} {range}
+                </li>
               ))}
-              {card.cumulative_columns.map((label) => (
-                <td key={label} className="border border-[var(--border)] p-1 text-center tabular-nums">
-                  {show(card.grand_total[label])}
-                </td>
-              ))}
-              <td className="border border-[var(--border)] p-1" />
-            </tr>
-          </tbody>
-        </table>
-      </section>
+            </ul>
+          </div>
+        ) : null}
+      </Card>
 
-      {card.key.length > 0 ? (
-        <section className="text-xs">
-          <h2 className="text-sm font-bold">Key</h2>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1">
-            {card.key.map(([letter, remark, range]) => (
-              <li key={letter}>
-                <span className="font-semibold">{letter}</span> = {remark} {range}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section>
-        <h2 className="text-sm font-bold">Assessment</h2>
+      <Card className="px-4 py-4">
+        <SectionTitle>Assessment</SectionTitle>
         {card.narrative_groups.map(([letter, groupLabel, sections]) => (
           <div key={`${letter}-${groupLabel ?? ""}`}>
             {groupLabel ? (
-              <p className="mt-2 text-sm font-semibold">
+              <p className="mt-3 text-base font-semibold text-[var(--muted)]">
                 {letter}) {groupLabel}
               </p>
             ) : null}
             <dl className={groupLabel ? "ml-4" : ""}>
               {sections.map(([code, label, body]) => (
-                <div key={code} className="mt-1.5">
-                  <dt className="text-sm font-medium">{label}</dt>
-                  <dd className="text-sm text-[var(--muted)]">{body ?? "—"}</dd>
+                <div key={code} className="mt-3 border-b border-[var(--border)] pb-3 last:border-b-0">
+                  <dt className="text-base font-semibold text-[var(--brand)]">{label}</dt>
+                  <dd className="mt-1 text-base leading-relaxed">{body ?? "—"}</dd>
                 </div>
               ))}
             </dl>
           </div>
         ))}
-      </section>
+      </Card>
 
-      <section className="flex flex-col gap-2">
-        {card.class_teacher_comment ? (
-          <p className="text-sm">
-            <span className="font-semibold">Class teacher: </span>
-            {card.class_teacher_comment}
-          </p>
-        ) : null}
-        {card.head_teacher_remark ? (
-          <p className="text-sm">
-            <span className="font-semibold">Head teacher: </span>
-            {card.head_teacher_remark}
-          </p>
-        ) : null}
-        {card.promotion_decision ? (
-          <p className="text-sm">
-            <span className="font-semibold">Promotion: </span>
-            {card.promotion_decision}
-          </p>
-        ) : null}
-      </section>
+      {card.class_teacher_comment || card.head_teacher_remark || card.promotion_decision ? (
+        <Card className="flex flex-col gap-4 border-l-4 border-l-[var(--gold)] px-4 py-4">
+          {card.class_teacher_comment ? (
+            <Remark label="Class Teacher's Comment" text={card.class_teacher_comment} />
+          ) : null}
+          {card.head_teacher_remark ? (
+            <Remark label="Head Teacher's Comment" text={card.head_teacher_remark} />
+          ) : null}
+          {card.promotion_decision ? (
+            <Remark label="Promotion" text={card.promotion_decision} />
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card className="flex flex-wrap items-center gap-3 px-4 py-4">
         {/* A plain link: the endpoint redirects to a five-minute signed URL
@@ -414,13 +436,6 @@ export default async function ReportPage({
           </form>
         )}
       </Card>
-
-      {card.return_date ? (
-        <p className="text-xs italic text-[var(--muted)]">
-          (Please return this card to the School on {card.return_date} when next term
-          begins)
-        </p>
-      ) : null}
     </>
   );
 }
@@ -547,8 +562,39 @@ function Entry({
 }) {
   return (
     <div>
-      <dt className="text-xs text-[var(--muted)]">{label}</dt>
-      <dd className="border-b border-[var(--border)] pb-0.5">{value ?? ""}</dd>
+      <dt className="text-sm text-[var(--muted)]">{label}</dt>
+      <dd className="border-b border-[var(--border)] pb-1 text-base font-semibold">
+        {value ?? ""}
+      </dd>
+    </div>
+  );
+}
+
+/** A section's heading on the card, with a gold rule as the PDF has a pink one. */
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="mb-3 border-l-4 border-[var(--gold)] pl-2.5 text-base font-bold uppercase tracking-wide text-[var(--brand)]">
+      {children}
+    </h2>
+  );
+}
+
+/** One attendance or growth figure: the number large, its label beneath. */
+function Figure({ label, value }: { label: string; value: string | number | null | undefined }) {
+  return (
+    // Reversed so the number shows first while <dt> still precedes <dd>.
+    <div className="flex flex-col-reverse rounded-lg bg-[var(--surface-raised)] px-3 py-2.5">
+      <dt className="text-sm text-[var(--muted)]">{label}</dt>
+      <dd className="text-xl font-bold tabular-nums">{value ?? "—"}</dd>
+    </div>
+  );
+}
+
+function Remark({ label, text }: { label: string; text: string }) {
+  return (
+    <div>
+      <h3 className="text-base font-semibold text-[var(--brand)]">{label}</h3>
+      <p className="mt-1 text-base leading-relaxed">{text}</p>
     </div>
   );
 }
