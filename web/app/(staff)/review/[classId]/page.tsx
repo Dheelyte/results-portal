@@ -173,7 +173,6 @@ export default function ClassReviewPage() {
 
       {data.state === "submitted" && data.decision_blocked ? (
         <Panel title="Approve or return">
-          {/* D123: nobody decides on a class they teach in. */}
           <Notice tone="info">{data.decision_blocked}</Notice>
         </Panel>
       ) : data.state === "submitted" ? (

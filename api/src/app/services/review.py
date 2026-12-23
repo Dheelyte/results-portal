@@ -59,7 +59,6 @@ from app.models import (
     TermNumber,
     TermReport,
     User,
-    UserRole,
 )
 from app.services import audit, grading, narrative, results, workflow
 from app.services.errors import Conflict, RowErrors
@@ -223,10 +222,6 @@ async def queue(
     entries: list[QueueEntry] = []
     for status, klass, submitted_by in rows:
         blocked = await policy.review_refusal(db, actor, klass.id, term.academic_session_id)
-        # An admin's queue is only the classes handed to them (D123). The head
-        # teacher sees every class, each one they teach in marked as such.
-        if actor.role is UserRole.ADMIN and blocked:
-            continue
         pupils = await results.pupils_of(
             db, actor, class_id=klass.id, academic_session_id=term.academic_session_id
         )

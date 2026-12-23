@@ -30,8 +30,7 @@ REVIEW_ENDPOINTS: list[tuple[str, str, dict | None]] = [
 ]
 
 # Every column of §5.2's review rows that holds a dash.
-# The admin reviews a class a head teacher teaches in (D123), so is refused by
-# `policy.review_refusal` rather than by role; `test_teaching_roles.py`.
+# The head teacher and the admin both review, every class (D141).
 ROLES_WITHOUT_REVIEW = [UserRole.TEACHER, UserRole.PARENT]
 
 

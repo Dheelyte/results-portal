@@ -3381,3 +3381,25 @@ At the school's request:
   in a frame, and offers *Open in a new tab* and *Download* links to the
   real address. The signed download takes `?download=true` for an
   attachment. `requestBlob` is gone.
+
+### D141 — The head teacher and the admin each approve any class
+
+Undoes D123's review rule at the school's request. A head teacher who was
+also a class teacher or subject teacher of a class was told "You teach in
+this class, so you can't approve or return it. An admin decides on it
+instead", and the school wants the head teacher to decide. It also asked
+that admins be able to approve, as well as the head teacher.
+
+- **The head teacher reviews every class**, taught in or not.
+- **So does the admin.** D123 limited an admin to a class a head teacher
+  taught in; now an admin approves or returns any class, and their
+  *Reviews* queue lists every submitted class.
+- `policy.review_refusal` refuses by role only; `teaches_in_class` is gone,
+  as is the "An admin decides" badge.
+- **Unchanged:** a head teacher or admin can still be assigned a class or a
+  subject, and does that work through *My teaching* (the rest of D123).
+- **The cost:** B2's separation of approving and publishing (§4.9's two
+  signatures) now holds only when the head teacher approves: an admin can
+  approve a class and then publish it alone. And whoever approves may have
+  taught in the class. The school chose both knowingly; the audit log still
+  records who approved and who published.

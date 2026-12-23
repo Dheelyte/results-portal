@@ -37,7 +37,7 @@ EXPECTED_ROLE_GRANTS: dict[Action, set[UserRole]] = {
     Action.SUBMIT_CLASS: {UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.ADMIN},
     # D125: scoped to one's own class as class teacher.
     Action.PROPOSE_PUPIL: {UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.ADMIN},
-    # The admin reviews only a class a head teacher teaches in (D123).
+    # Both, every class, taught in or not (D141).
     Action.REVIEW_CLASS: {UserRole.HEAD_TEACHER, UserRole.ADMIN},
     Action.SET_HEAD_TEACHER_REMARK: {UserRole.HEAD_TEACHER},
     Action.PUBLISH: {UserRole.ADMIN},
@@ -113,10 +113,11 @@ def test_approve_and_publish_stay_in_different_hands() -> None:
     """B2 confirmed the head teacher and the admin are two people. The
     separation is what gives §4.9's audit trail two signatures.
 
-    D123 narrowed it, as a product decision: an admin now holds the review
-    grant, but `policy.review_refusal` lets them use it only on a class a head
-    teacher teaches in, the one class the head teacher can't approve. Every
-    other class still needs both people. The head teacher never publishes."""
+    D123 narrowed it for a class the head teacher teaches in, which went to
+    an admin. D141 went further at the school's request: the admin may
+    approve any class as well as publish it, so the separation now holds only
+    when the head teacher is the one who approves. The head teacher still
+    never publishes."""
     admin = make_user(UserRole.ADMIN)
     head = make_user(UserRole.HEAD_TEACHER)
 
@@ -124,7 +125,7 @@ def test_approve_and_publish_stay_in_different_hands() -> None:
     assert not policy.can(head, Action.PUBLISH)
 
     assert policy.can(admin, Action.PUBLISH)
-    assert policy.can(admin, Action.REVIEW_CLASS)  # scoped by review_refusal
+    assert policy.can(admin, Action.REVIEW_CLASS)
 
 
 def test_no_staff_role_can_act_as_a_parent() -> None:

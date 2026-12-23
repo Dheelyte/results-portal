@@ -1,9 +1,9 @@
 """Head teachers and admins who teach (docs/DECISIONS.md D123).
 
 Either can be made a class teacher or a subject teacher. The role grant is
-scoped, so it lets them act only where an assignment names them. And nobody
-approves or returns a class they teach in: the head teacher hands that class
-to an admin.
+scoped, so it lets them act only where an assignment names them. D123 also
+kept a head teacher from approving a class they teach in; D141 dropped that,
+so the head teacher and the admin each decide on every class.
 """
 
 import uuid
@@ -75,10 +75,22 @@ async def test_an_unassigned_head_teacher_cannot_enter_scores(
     assert response.status_code in (403, 404), response.text
 
 
-async def test_a_head_teacher_cannot_decide_on_a_class_they_teach_in(
-    client: AsyncClient, world, headers_for
+async def test_a_head_teacher_decides_on_a_class_they_teach_in(
+    client: AsyncClient, world, headers_for, session: AsyncSession
 ) -> None:
+    """D141: teaching in a class, as class teacher or for a subject, no
+    longer stops the head teacher approving it."""
+    session.add(
+        ClassTermStatus(
+            school_id=world.school.id,
+            class_id=world.class_4a.id,
+            term_id=world.term.id,
+            state=ClassTermState.SUBMITTED,
+        )
+    )
+    await session.commit()
     admin = await headers_for(world.admin)
+    await assign_class(client, admin, world.class_4a.id, world.head.id)
     await assign_subject(client, admin, world.maths_4a.id, world.head.id)
     head = await headers_for(world.head)
     params = {"term_id": str(world.term.id)}
@@ -86,41 +98,18 @@ async def test_a_head_teacher_cannot_decide_on_a_class_they_teach_in(
     review = await client.get(
         f"{API}/classes/{world.class_4a.id}/review", headers=head, params=params
     )
-    approve = await client.post(
-        f"{API}/classes/{world.class_4a.id}/approve", headers=head, params=params
-    )
-    other = await client.get(
-        f"{API}/classes/{world.class_5b.id}/review", headers=head, params=params
-    )
+    queue = (await client.get(f"{API}/review/queue", headers=head, params=params)).json()
 
-    assert "An admin decides on it instead" in review.json()["decision_blocked"]
-    assert approve.status_code == 409
-    assert "You teach in this class" in approve.json()["detail"]
-    assert other.json()["decision_blocked"] is None
+    assert review.status_code == 200, review.text
+    assert review.json()["decision_blocked"] is None
+    assert all(row["decision_blocked"] is None for row in queue)
 
 
-async def test_an_admin_decides_only_on_a_class_the_head_teacher_teaches_in(
-    client: AsyncClient, world, headers_for
-) -> None:
-    admin = await headers_for(world.admin)
-    await assign_class(client, admin, world.class_4a.id, world.head.id)
-    params = {"term_id": str(world.term.id)}
-
-    handed_over = await client.get(
-        f"{API}/classes/{world.class_4a.id}/review", headers=admin, params=params
-    )
-    not_theirs = await client.post(
-        f"{API}/classes/{world.class_5b.id}/approve", headers=admin, params=params
-    )
-
-    assert handed_over.json()["decision_blocked"] is None
-    assert not_theirs.status_code == 409
-    assert "The head teacher reviews this class" in not_theirs.json()["detail"]
-
-
-async def test_the_admins_queue_holds_only_the_handed_over_class(
+async def test_an_admin_decides_on_any_class(
     client: AsyncClient, world, headers_for, session: AsyncSession
 ) -> None:
+    """D141: the admin approves or returns any class, alongside the head
+    teacher, and sees every submitted class in their queue."""
     for klass in (world.class_4a, world.class_5b):
         session.add(
             ClassTermStatus(
@@ -132,17 +121,16 @@ async def test_the_admins_queue_holds_only_the_handed_over_class(
         )
     await session.commit()
     admin = await headers_for(world.admin)
-    await assign_class(client, admin, world.class_4a.id, world.head.id)
     params = {"term_id": str(world.term.id)}
 
-    admins = (await client.get(f"{API}/review/queue", headers=admin, params=params)).json()
-    heads = (
-        await client.get(
-            f"{API}/review/queue", headers=await headers_for(world.head), params=params
-        )
-    ).json()
+    review = await client.get(
+        f"{API}/classes/{world.class_5b.id}/review", headers=admin, params=params
+    )
+    queue = (await client.get(f"{API}/review/queue", headers=admin, params=params)).json()
 
-    assert [row["class_id"] for row in admins] == [str(world.class_4a.id)]
-    blocked = {row["class_id"]: row["decision_blocked"] for row in heads}
-    assert blocked[str(world.class_5b.id)] is None
-    assert "An admin decides" in blocked[str(world.class_4a.id)]
+    assert review.status_code == 200, review.text
+    assert review.json()["decision_blocked"] is None
+    assert {row["class_id"] for row in queue} == {
+        str(world.class_4a.id),
+        str(world.class_5b.id),
+    }

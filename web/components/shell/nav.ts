@@ -70,7 +70,7 @@ export const ADMIN_NAV: NavSection[] = [
     heading: "Results",
     items: [
       { href: "/admin/publish", label: "Publish", icon: Send },
-      // Only the classes a head teacher teaches in reach an admin (D123).
+      // An admin approves or returns any class, as the head teacher does (D141).
       { href: "/review", label: "Reviews", icon: ClipboardCheck },
       { href: "/admin/audit", label: "Audit log", icon: ScrollText },
     ],
