@@ -624,6 +624,18 @@ It only fills a class with no signature frozen at all, so it never changes
 one approved since, and a second run does nothing. `--term <id>` names a
 term other than the current one.
 
+A signature that printed badly (cropped loosely, say, before D144) can't be
+re-cleaned: only the cleaned copy is kept. Upload it again, then move the
+current term's approved classes on to it:
+
+```bash
+docker compose exec api python -m app.sign_approved --replace --dry-run
+docker compose exec api python -m app.sign_approved --replace
+```
+
+`--replace` re-freezes every approved class in the term with the signatures
+uploaded now, so it changes published cards: run it on the school's say-so.
+
 ### `/readyz` returns 503
 
 The database is unreachable. The body names no connection detail on purpose

@@ -3468,3 +3468,29 @@ report's) now carry real signatures. The school chose all three rules below.
   `test_signatures.py` loudly.
 - The PDF cache key is a hash of the rendered HTML (D135), so a card whose
   signatures change gets a fresh PDF with no cache rule of its own.
+
+### D144 — Signatures cropped to the ink, and printed larger
+
+The school found real uploads cropped loosely and printing small. A phone
+photo brings uneven light, a hand's shadow, the table's edge and sometimes
+ruled paper, and D143's single brightness threshold counted those as ink, so
+the "crop" was most of the photo with the signature small inside it.
+
+- **Only thin dark marks count as ink.** A morphological closing (brightest
+  nearby, then darkest, over 17px at a 1200px working size) paints over a pen
+  stroke but leaves a shadow, a gradient or an edge where it was; the
+  difference is the strokes alone. Darkness is measured on each pixel's
+  brightest channel, so light-blue rules and a red margin read as paper.
+- **The crop is the main cluster of ink.** Specks are filtered out, the outer
+  3% of the photo is ignored, and ink more than 12% of the photo away from the
+  largest cluster (a stray dot) is left out. A mark smaller than 4% of the
+  photo is not a signature.
+- **Stored at 240px tall**, and cleaned off the event loop (about a second).
+- **Printed larger:** the signature now sits *above* its line with the
+  caption beneath, 19mm tall and as wide as its half of the card allows,
+  instead of 11mm beside the label. The early-years report matches.
+- **Already uploaded signatures must be uploaded again**: only the cleaned
+  copy was kept. `sign_approved --replace` moves the term's approved classes
+  on to the new uploads (RUNBOOK §5). It changes published cards, so it
+  isn't the default.
+- Tested on a synthetic photo with all of the above, plain and lined.

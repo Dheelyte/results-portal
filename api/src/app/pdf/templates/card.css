@@ -372,7 +372,8 @@ table.scores .grade {
 }
 
 /* The class teacher's and head teacher's signatures (D143): each sits on its
-   own line, and the line is there whether or not one has been uploaded. */
+   own line with its caption underneath, as large as the line allows, and the
+   line is there whether or not one has been uploaded. */
 .footer .signed {
   width: 100%;
   margin: 4mm 0 0;
@@ -384,25 +385,22 @@ table.scores .grade {
   width: 50%;
   padding: 0;
   vertical-align: bottom;
-  white-space: nowrap;
+  text-align: center;
 }
 
 .footer .signed td + td {
-  padding-left: 6mm;
+  padding-left: 10mm;
 }
 
 .footer .signed .slot {
-  display: inline-block;
-  width: 42mm;
-  height: 12mm;
+  height: 20mm;
+  margin-bottom: 1mm;
   border-bottom: 0.6pt solid var(--charcoal);
-  /* On the text's baseline, so the label reads along the line. */
-  vertical-align: baseline;
   text-align: center;
 }
 
 .footer .signed .slot img {
-  height: 11mm;
-  max-width: 42mm;
+  height: 19mm;
+  max-width: 100%;
   object-fit: contain;
 }

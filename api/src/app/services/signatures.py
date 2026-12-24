@@ -15,13 +15,14 @@ A new upload never deletes the old one, and removing a signature only marks
 it superseded: an approved class may still point at it.
 """
 
+import asyncio
 import base64
 import binascii
 import datetime as dt
 import io
 import uuid
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageChops, ImageFilter, ImageOps, UnidentifiedImageError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,10 +44,28 @@ from app.services.support import one_or_404
 # A phone photo is a few megabytes; a scan rarely more. Anything larger is
 # almost certainly not a signature.
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
-# Stored this tall, which prints sharp at the card's ~12mm line.
-STORED_HEIGHT_PX = 160
-# Lighter than this (0–255) is paper; darker is ink.
-PAPER_THRESHOLD = 170
+# The longest side the photo is worked on at: plenty of detail for a
+# signature, and fast.
+WORKING_SIDE_PX = 1200
+# Stored this tall, which prints sharp at the card's ~17mm line.
+STORED_HEIGHT_PX = 240
+# How much darker than the paper around it a pixel must be to count as ink
+# (0–255). Only thin marks are measured at all (`_thin_dark_lines`), so a
+# shadow or uneven light never counts, however dark.
+INK_CONTRAST = 28
+# Wider than any pen stroke at WORKING_SIDE_PX, narrower than a shadow (odd).
+STROKE_PX = 17
+# A photo's outer edge is often the table or the paper's own edge, not the
+# signature; that fraction of each side is ignored when finding the ink.
+EDGE_MARGIN = 0.03
+# Ink further than this (a fraction of the width or height) from the rest is
+# a stray mark, not part of the signature.
+GAP = 0.12
+# Ink spanning less than this fraction of the photo is a dot or a speck,
+# not a signature.
+SMALLEST = 0.04
+# Around the cropped ink, as a fraction of its height.
+PADDING = 0.06
 # The ink is reprinted in one dark blue-black, so a grey pencil photo and a
 # black scan look alike on the card.
 INK = (24, 32, 64)
@@ -55,7 +74,7 @@ STAFF_ROLES = {UserRole.ADMIN, UserRole.HEAD_TEACHER, UserRole.TEACHER}
 
 
 def clean(raw: bytes) -> bytes:
-    """A transparent PNG of the ink in `raw`, cropped and scaled.
+    """A transparent PNG of the signature in `raw`, tightly cropped.
 
     Raises `Invalid` for anything that is not a picture, is too large, or has
     no ink on it.
@@ -69,32 +88,123 @@ def clean(raw: bytes) -> bytes:
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise Invalid("That file is not a picture. Upload a PNG or JPEG photo or scan.") from exc
 
-    # Ink = dark pixels; a transparent pixel in a PNG counts as paper.
+    # A transparent pixel in a PNG counts as paper.
     rgba = picture.convert("RGBA")
-    grey = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-    grey.alpha_composite(rgba)
-    lightness = ImageOps.autocontrast(grey.convert("L"), cutoff=1)
-    # 0 for paper, rising to 255 for the darkest ink: anti-aliased edges stay soft.
-    alpha = lightness.point(
-        lambda v: 0 if v >= PAPER_THRESHOLD else min(255, (PAPER_THRESHOLD - v) * 2)
+    flat = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+    flat.alpha_composite(rgba)
+    # Each pixel's brightest channel, not its luminance: blue or black ink is
+    # dark in every channel, while a ruled line in light blue or a red margin
+    # is bright in at least one, so lined paper reads as paper.
+    red, green, blue, _ = flat.split()
+    grey = ImageChops.lighter(red, ImageChops.lighter(green, blue))
+    grey.thumbnail((WORKING_SIDE_PX, WORKING_SIDE_PX), Image.Resampling.LANCZOS)
+
+    darkness = _thin_dark_lines(grey)
+    mask = darkness.point(lambda v: 255 if v >= INK_CONTRAST else 0).filter(
+        ImageFilter.MedianFilter(3)  # specks of grain and JPEG noise
     )
-    box = alpha.getbbox()
-    if box is None:
+    box = _signature_box(mask)
+    smallest = max(grey.width, grey.height) * SMALLEST
+    if box is None or max(box[2] - box[0], box[3] - box[1]) < smallest:
         raise Invalid(
             "No signature could be found in that picture. Sign in dark ink on "
             "plain white paper and photograph it in good light."
         )
 
-    alpha = alpha.crop(box)
+    left, top, right, bottom = box
+    pad = max(2, round((bottom - top) * PADDING))
+    box = (
+        max(0, left - pad),
+        max(0, top - pad),
+        min(grey.width, right + pad),
+        min(grey.height, bottom + pad),
+    )
+    # Soft edges: full ink well above the threshold, fading out at it, and
+    # nothing outside the cleaned mask (so grain never comes back).
+    alpha = darkness.crop(box).point(
+        lambda v: 0 if v < INK_CONTRAST * 0.6 else min(255, round((v - INK_CONTRAST * 0.6) * 4))
+    )
+    alpha = ImageChops.multiply(alpha, mask.crop(box).filter(ImageFilter.MaxFilter(3)))
+
     ink = Image.new("RGBA", alpha.size, (*INK, 0))
     ink.putalpha(alpha)
-    width = max(1, round(ink.width * STORED_HEIGHT_PX / ink.height))
-    if ink.height > STORED_HEIGHT_PX:
+    if ink.height != STORED_HEIGHT_PX:
+        width = max(1, round(ink.width * STORED_HEIGHT_PX / ink.height))
         ink = ink.resize((width, STORED_HEIGHT_PX), Image.Resampling.LANCZOS)
 
     out = io.BytesIO()
     ink.save(out, format="PNG", optimize=True)
     return out.getvalue()
+
+
+def _thin_dark_lines(grey: Image.Image) -> Image.Image:
+    """How much darker each pixel is than its surroundings, for thin marks only.
+
+    A morphological closing (the brightest value nearby, then the darkest)
+    paints over anything thinner than `STROKE_PX` — a pen stroke — but leaves
+    a broad shadow, a gradient of light or the step to a table's edge where
+    it was. Subtracting the photo leaves the pen strokes alone.
+    """
+    # A square filter of side 2n+1 is n passes of a 3x3 one, and much faster.
+    passes = STROKE_PX // 2
+    closed = grey
+    for _ in range(passes):
+        closed = closed.filter(ImageFilter.MaxFilter(3))
+    for _ in range(passes):
+        closed = closed.filter(ImageFilter.MinFilter(3))
+    return ImageChops.subtract(closed, grey)
+
+
+def _signature_box(mask: Image.Image) -> tuple[int, int, int, int] | None:
+    """The box around the main body of ink in `mask`, or None if there is none.
+
+    Ink near the photo's edge is ignored, and so is ink separated from the
+    largest cluster by a wide gap: a stray mark or a smudge doesn't stretch
+    the crop.
+    """
+    edge_x, edge_y = round(mask.width * EDGE_MARGIN), round(mask.height * EDGE_MARGIN)
+    inner = Image.new("L", mask.size, 0)
+    inner.paste(
+        mask.crop((edge_x, edge_y, mask.width - edge_x, mask.height - edge_y)), (edge_x, edge_y)
+    )
+    columns = _profile(inner, horizontal=True)
+    span_x = _main_run(columns, gap=round(mask.width * GAP))
+    if span_x is None:
+        return None
+    # Rows counted only within the chosen columns, so a mark elsewhere on the
+    # page doesn't add rows.
+    band = inner.crop((span_x[0], 0, span_x[1], inner.height))
+    span_y = _main_run(_profile(band, horizontal=False), gap=round(mask.height * GAP))
+    if span_y is None:
+        return None
+    return span_x[0], span_y[0], span_x[1], span_y[1]
+
+
+def _profile(mask: Image.Image, *, horizontal: bool) -> list[int]:
+    """How much ink is in each column (horizontal) or row, 0–255 scaled."""
+    size = (mask.width, 1) if horizontal else (1, mask.height)
+    squashed = mask.resize(size, Image.Resampling.BOX)
+    return list(squashed.tobytes())  # one byte per pixel in mode "L"
+
+
+def _main_run(profile: list[int], *, gap: int) -> tuple[int, int] | None:
+    """[start, end) of the cluster of inked positions holding the most ink.
+
+    Positions with ink closer than `gap` apart belong to one cluster.
+    """
+    runs: list[list[int]] = []  # [start, end, ink]
+    for index, value in enumerate(profile):
+        if value == 0:
+            continue
+        if runs and index - runs[-1][1] <= gap:
+            runs[-1][1] = index + 1
+            runs[-1][2] += value
+        else:
+            runs.append([index, index + 1, value])
+    if not runs:
+        return None
+    start, end, _ = max(runs, key=lambda run: run[2])
+    return start, end
 
 
 def decode_upload(data: str) -> bytes:
@@ -157,7 +267,9 @@ async def set_signature(
 ) -> Signature:
     """Replace this person's signature with a cleaned copy of `raw`."""
     user = await _staff_member(db, actor, user_id)
-    image = clean(raw)
+    # A second or so of image work: off the event loop, so other requests
+    # aren't held up behind it.
+    image = await asyncio.to_thread(clean, raw)
     replaced = await _supersede(db, actor.school_id, user.id)
     signature = Signature(
         school_id=actor.school_id, user_id=user.id, image=image, created_by=actor.id

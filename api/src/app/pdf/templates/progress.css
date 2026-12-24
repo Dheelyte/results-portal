@@ -158,11 +158,11 @@ body {
 
 .signatures .mark {
   display: block;
-  height: 12mm;
+  height: 20mm;
 }
 
 .signatures .mark img {
-  height: 11mm;
+  height: 19mm;
   max-width: 100%;
   object-fit: contain;
 }
